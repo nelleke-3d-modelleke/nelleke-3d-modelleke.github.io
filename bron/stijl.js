@@ -3,19 +3,22 @@ import * as T from 'three';
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
 export const STIJLEN=['foto','potlood','inkt','blauwdruk','aquarel','zeefdruk','bergs','lijnen','marker'];
 const vs='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', M=(uniforms,fragmentShader)=>new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms,vertexShader:vs,fragmentShader});
-export function maakStijl({R,S,verberg}){
+export function maakStijl({R,S,verberg,omgeving=[],grondY=0}){
   const det={value:.6}, vol={value:0}; // vol: beeldvullend, zonder vervagende papierrand
   const zwevend=R.extensions.has('EXT_color_buffer_float')?T.FloatType:T.HalfFloatType;
   // normaal + diepte van elk beeldpunt
-  const gM=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:'varying vec3 p;void main(){vec3 transformed=position;\n#include <project_vertex>\np=mvPosition.xyz;}',fragmentShader:'varying vec3 p;void main(){vec3 n=normalize(cross(dFdx(p),dFdy(p)));gl_FragColor=vec4(n,-p.z);}'});
+  // normaal met lengte 2 = het gebouw, lengte 1 = omgeving, straat en gras
+  const gM=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{geb:{value:1},gy:{value:grondY}},vertexShader:'varying vec3 p,w;void main(){vec3 transformed=position;\n#include <project_vertex>\np=mvPosition.xyz;vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nw=(modelMatrix*q).xyz;}',fragmentShader:'uniform float geb,gy;varying vec3 p,w;void main(){vec3 n=normalize(cross(dFdx(p),dFdy(p))),m=normalize(cross(dFdx(w),dFdy(w)));float s=geb*(1.-step(.8,abs(m.y))*step(w.y,gy+2.2))*step(gy+.05,w.y);gl_FragColor=vec4(n*(1.+s),-p.z);}'});
+  const erbij=new Set(omgeving); gM.onBeforeRender=(r,sc,c,g,o)=>{ let k=o,g1=1; for(;k;k=k.parent)if(erbij.has(k)){g1=0;break} gM.uniforms.geb.value=g1; gM.uniformsNeedUpdate=true };
   // lijnen: r = omtrek, g = knik in het vlak, b = lucht
   const eM=M({g:{value:null},px:{value:new T.Vector2()},pr:{value:new T.Vector4()},dik:{value:1},det:{value:.6}},`varying vec2 u;uniform sampler2D g;uniform vec2 px;uniform vec4 pr;uniform float dik;
+    vec4 G(vec2 q){vec4 b=texture2D(g,q);if(b.w>-4e4)b.xyz=normalize(b.xyz);return b;}
     vec3 P(vec2 q,float z){vec2 s=(q*2.-1.+pr.zw)*pr.xy;return isOrthographic?vec3(s,-z):vec3(s*z,-z);}
-    vec3 zij(vec2 o){vec3 t=vec3(0.);for(int i=1;i<6;i++){vec4 b=texture2D(g,u+o*px*dik*float(i)*.85);if(b.w>-4e4)t+=b.xyz;}return t/max(length(t),.01);}
-    void main(){vec4 a=texture2D(g,u);bool la=a.w<-4e4;float om=0.,kn=0.,lu=la?1.:0.;vec3 pa=P(u,a.w);vec3 n1,n2,n3,n4,na=a.xyz;if(glad>.5){n1=zij(vec2(1,0));n2=zij(vec2(-1,0));n3=zij(vec2(0,1));n4=zij(vec2(0,-1));na=normalize(n1+n2+n3+n4+.001);}float w=(isOrthographic?1.:max(a.w,.1))*pr.y*2.*px.y*dik;
-    for(int i=0;i<12;i++){if(i>3&&dik<1.7)break;vec2 o=i==0?vec2(1,0):i==1?vec2(0,1):i==2?vec2(-1,0):i==3?vec2(0,-1):i==4?vec2(.7,.7):i==5?vec2(-.7,.7):i==6?vec2(-.7,-.7):i==7?vec2(.7,-.7):i==8?vec2(.45,0):i==9?vec2(0,.45):i==10?vec2(-.45,0):vec2(0,-.45);vec2 q=u+o*px*dik*.75;vec4 b=texture2D(g,q);bool lb=b.w<-4e4;
+    vec3 zij(vec2 o){vec3 t=vec3(0.);for(int i=1;i<6;i++){vec4 b=G(u+o*px*dik*float(i)*.85);if(b.w>-4e4)t+=b.xyz;}return t/max(length(t),.01);}
+    void main(){vec4 a=G(u);bool la=a.w<-4e4;float om=0.,kn=0.,lu=la?1.:0.;vec3 pa=P(u,a.w);vec3 n1,n2,n3,n4,na=a.xyz;if(glad>.5){n1=zij(vec2(1,0));n2=zij(vec2(-1,0));n3=zij(vec2(0,1));n4=zij(vec2(0,-1));na=normalize(n1+n2+n3+n4+.001);}float w=(isOrthographic?1.:max(a.w,.1))*pr.y*2.*px.y*dik;
+    for(int i=0;i<12;i++){if(i>3&&dik<1.7)break;vec2 o=i==0?vec2(1,0):i==1?vec2(0,1):i==2?vec2(-1,0):i==3?vec2(0,-1):i==4?vec2(.7,.7):i==5?vec2(-.7,.7):i==6?vec2(-.7,-.7):i==7?vec2(.7,-.7):i==8?vec2(.45,0):i==9?vec2(0,.45):i==10?vec2(-.45,0):vec2(0,-.45);vec2 q=u+o*px*dik*.75;vec4 b=G(q);bool lb=b.w<-4e4;
       if(la!=lb){om=1.;continue;}if(la)continue;vec3 e=P(q,b.w)-pa;float d=min(abs(dot(a.xyz,e)),abs(dot(b.xyz,e)));if(glad>.5&&glad<1.5)d=abs(dot(na,e));if(glad>1.5)d=min(d,abs(dot(na,e)));float gr=pow(6.5,(.6-det)*(det<.6?.75:2.));om=max(om,glad>1.5?smoothstep((.02+w*.3)*gr,(.035+w*.6)*gr,d):smoothstep((.1+w*2.)*gr,(.3+w*5.)*gr,d));kn=max(kn,smoothstep(.12,.6,1.-dot(a.xyz,b.xyz)));}if(glad>.5&&!la){float kg=1.-min(dot(n1,n2),dot(n3,n4));kg=glad>1.5?smoothstep(.24,.4,kg):smoothstep(.16,.34,kg);kn=glad>1.5?smoothstep(.15,.4,kn)*kg:kg;}kn*=det<.6?.42+.58*det/.6*det/.6:1.+(det-.6)*1.1;
-    gl_FragColor=vec4(om,kn,lu,1.);}`.replaceAll('isOrthographic','(plat>.5)').replace('uniform float dik;','uniform float dik,plat,det,glad;')); eM.uniforms.plat={value:0}; eM.uniforms.glad={value:0};
+    gl_FragColor=vec4(om,kn,lu,la?0.:step(1.5,length(texture2D(g,u).xyz)));}`.replaceAll('isOrthographic','(plat>.5)').replace('uniform float dik;','uniform float dik,plat,det,glad;')); eM.uniforms.plat={value:0}; eM.uniforms.glad={value:0};
   const sM=M({c:{value:null},e:{value:null},maat:{value:new T.Vector2()},vak:{value:new T.Vector4()},un:{value:1},s:{value:1},det,vol},`varying vec2 u;uniform sampler2D c,e;uniform vec2 maat;uniform vec4 vak;uniform float un;uniform int s;uniform float det,vol;
     float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float r(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -47,20 +50,23 @@ export function maakStijl({R,S,verberg}){
     else if(s==7){ // c bevat hier alleen zon (1) of schaduw (0)
       float zz=0.;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)zz+=min(1.,texture2D(c,u+vec2(i,j)*1.1*un/vak.zw).r)/9.;float sch=(1.-smoothstep(.40,.55,zz))*(1.-lu);o=mix(vec3(1.),vec3(.66),sch);
       o=mix(o,vec3(.13),max(smoothstep(.1,.8,E.r),smoothstep(.1,.8,E.g)*.85));}
-    else if(s==8){ // brede streken die over de lijn schieten, lagen over elkaar, pen en witte gelpen
-      vec3 pap=vec3(.992,.99,.982);o=pap;
-      {float bw=30.,len=88.; // vegen van een kleur, los van de vlakken
-        for(int k=0;k<2;k++){float hk=k==0?.42:.74;vec2 ri=vec2(cos(hk),sin(hk)),dw=vec2(-ri.y,ri.x);float y=dot(p,dw)/bw+(r(p*.01+float(k)*9.)-.5)*.22,id=floor(y)+float(k)*50.,fy=fract(y),x=dot(p,ri)/len+h(vec2(id,3.))*3.+(r(vec2(dot(p,dw)*.35,id*7.))-.5)*.13,sid=floor(x),fx=fract(x),j=h(vec2(id,sid+11.));vec3 C2=vec3(0.);float n=0.;
-          for(int i=0;i<5;i++){vec2 q=u+(-dw*(fy-.5)*bw-ri*(fx-.1-.2*float(i))*len)*un/vak.zw;float w=1.-texture2D(e,q).b;C2+=K(q)*w;n+=w;}
-          C2/=max(n,.01);float g=lum(C2),sat=(max(C2.r,max(C2.g,C2.b))-min(C2.r,min(C2.g,C2.b)))/max(g,.05);vec3 kl=clamp(mix(vec3(1.),C2/max(g,.04),2.25),.12,1.75)*vec3(1.,.87,.97);
-          float droog=smoothstep(.25,.75,r(vec2(dot(p,ri)*.02,dot(p,dw)*1.1)+id)),rnd=smoothstep(.84,.97,abs(fy-.5)*2.);
-          float vul=step(1.9,n)*smoothstep(.10,.24,sat)*step(k==0?.07:.66,j);vec3 v=clamp(kl*(g>.5?1.:g>.28?.86:.68),0.,1.);v*=1.-.12*rnd;o*=mix(vec3(1.),v,vul*(k==0?.92-.16*droog:.5-.2*droog));
-          if(k==0){vec2 pc=p-vec2(.5,.6)*maat/un;float bd=step(abs(dot(pc,ri)),(.33+.12*h(vec2(id,71.)))*maat.x/un)*step(abs(floor(dot(pc,dw)/bw)*bw),.27*maat.y/un);vec3 lc=mix(vec3(.16,.70,.83),vec3(.99,.76,.20),step(.8,h(vec2(id,5.))));lc*=1.-.12*rnd;o=mix(o,lc,lu*bd*(1.-vul)*(.80-.22*droog));}}
-        float a2=-.95;vec2 r2=vec2(cos(a2),sin(a2)),d2=vec2(-r2.y,r2.x);float y=dot(p,d2)/15.+(r(p*.012+9.)-.5)*.5,id=floor(y);vec2 q=u+r2*(h(vec2(id,20.))-.5)*22.*un/vak.zw;float t=smoothstep(.36,.33,lum(kuw(q,2.4*un*gf)))*(1.-texture2D(e,q).b);
-        o*=mix(vec3(1.),vec3(.60,.58,.70)*(1.-.12*smoothstep(.8,.97,abs(fract(y)-.5)*2.)),t*(.85-.2*smoothstep(.25,.75,r(vec2(dot(p,r2)*.02,dot(p,d2)*1.1)+id))));}
-      o=min(o,1.);vec3 Eb=texture2D(e,u+wb*1.6+vec2(1.6,-1.2)*un/vak.zw).rgb,W=texture2D(e,u+vec2(-2.4,2.6)*un/vak.zw).rgb;
-      float wit=smoothstep(.55,.85,max(W.r,W.g*.8))*(1.-lu)*step(.48,r(p*.022+31.));o=mix(o,vec3(1.),wit*.92);
-      float li=max(E.r,smoothstep(.3,.8,E.g)*.6)*(.82+.25*kor);li=max(li,Eb.r*.45);o=mix(o,vec3(.06,.055,.09),clamp(li,0.,1.));}
+    else if(s==8){ // gebouw vol ingekleurd en los op papier; erachter vlakke vegen in dezelfde kleur die de vorm niet volgen
+      vec3 pap=vec3(.992,.99,.982);vec2 px=un/vak.zw;o=pap;float mk=texture2D(e,u).a,hal=0.,om=0.;
+      for(int i=0;i<16;i++){float t=float(i)*.3927;vec2 d=vec2(cos(t),sin(t));hal=max(hal,texture2D(e,u+d*(4.6+1.6*r(p*.05))*px).a);om=max(om,texture2D(e,u+d*1.8*px).a);}
+      {float t=smoothstep(.62,.5,lum(kuw(u+wb*3.,2.4*un)))*(1.-lu)*(1.-mk);float y=dot(p,vec2(-.3,.954))/16.;o=mix(o,vec3(.80,.82,.87)*(1.-.06*smoothstep(.8,.97,abs(fract(y)-.5)*2.)),t*(.55-.2*r(vec2(p.x*.02,p.y)+floor(y))));}
+      for(int k=0;k<2;k++){float hk=k==0?.36:.98,bw=k==0?36.:30.,len=88.;vec2 ri=vec2(cos(hk),sin(hk)),dw=vec2(-ri.y,ri.x);float y=dot(p,dw)/bw+(r(p*.008+float(k)*9.)-.5)*.15,id=floor(y)+float(k)*50.,fy=fract(y),x=dot(p,ri)/len+h(vec2(id,3.))*3.+(r(vec2(dot(p,dw)*.3,id*7.))-.5)*.035,sid=floor(x),fx=fract(x),j=h(vec2(id,sid+11.));vec3 C2=vec3(0.);float n=.001;
+        for(int i=0;i<5;i++){vec2 q=u+(-dw*(fy-.5)*bw-ri*(fx-.5-.075*(float(i)-2.))*len)*px;float w=texture2D(e,q).a;C2+=K(q)*w;n+=w;}
+        C2/=n;float g=lum(C2),sat=(max(C2.r,max(C2.g,C2.b))-min(C2.r,min(C2.g,C2.b)))/max(g,.05);vec3 kl=clamp(mix(vec3(1.),C2/max(g,.04),2.5),.14,1.6)*vec3(1.,.90,.97);float dr=smoothstep(.2,.8,r(vec2(dot(p,ri)*.015,dot(p,dw)*.9)+id));
+        o=mix(o,min(kl*(k==0?.93:.84),1.)*(1.-.06*smoothstep(.88,.98,abs(fy-.5)*2.)),step(k==0?.55:1.3,n)*step(k==0?.14:.5,j)*(.5+.46*smoothstep(.05,.2,sat))*(.94-.10*dr));}
+      {vec2 c0=floor(p/27.),m=(c0+.25+.5*vec2(h(c0),h(c0+7.)))*27.,l=p-m;float a=h(c0+3.)*3.1,b=0.;vec3 kc=vec3(0.);l=mat2(cos(a),-sin(a),sin(a),cos(a))*l;vec2 q0=u+(m-p)*px;float dicht=0.;
+        for(int i=0;i<8;i++){float t=float(i)*.7854;vec2 d=vec2(cos(t),sin(t));float w=texture2D(e,q0+d*36.*px).a;kc+=K(q0+d*36.*px)*w;b+=w;dicht=max(dicht,texture2D(e,q0+d*17.*px).a);}
+        kc/=max(b,.01);kc=clamp(mix(vec3(1.),kc/max(lum(kc),.05),2.),.15,1.6)*.8;float vl=step(max(abs(l.x)/(3.+2.6*h(c0+5.)),abs(l.y)/2.7),1.)*step(.9,b)*(1.-step(.3,dicht))*step(.42,h(c0+19.));o=mix(o,min(kc,1.),vl);} // losse stipjes
+      o=mix(o,pap,smoothstep(.25,.6,hal)); // witte rand
+      {vec3 C2=kuw(u+wb,2.6*un*gf);float g=lum(C2),y=dot(p,vec2(-.35,.937))/11.+(r(p*.015)-.5)*.6,dr=smoothstep(.2,.8,r(vec2(dot(p,vec2(.937,.35))*.02,y*9.)));vec3 kl=clamp(mix(vec3(1.),C2/max(g,.04),2.05),.15,1.8)*vec3(1.02,.93,.97);
+        float st=g>.78?1.08:g>.57?.99:g>.40?.84:g>.25?.64:g>.13?.43:.24;vec3 v=clamp(kl*st,0.,1.);v=mix(v,vec3(1.),smoothstep(.80,.9,g)*.55);v*=1.-.07*dr-.06*smoothstep(.8,.97,abs(fract(y)-.5)*2.);v=mix(v,v*vec3(.80,.78,.90),smoothstep(.40,.34,g)*.7);o=mix(o,v,mk);}
+      vec3 Eb=texture2D(e,u+wb*1.5+vec2(1.3,-1.)*px).rgb,W=texture2D(e,u+vec2(-2.2,2.4)*px).rgb;
+      o=mix(o,vec3(1.),smoothstep(.5,.85,max(W.r,W.g*.85))*mk*step(.42,r(p*.03+31.))*.95); // witte gelpen
+      float li=max(E.r,smoothstep(.25,.75,E.g)*.75)*(.85+.2*kor);li=max(li,Eb.r*.35);o=mix(o,vec3(.07,.06,.09),clamp(li,0.,1.)*mix(.2,1.,max(mk,om))*(1.-lu*(1.-om)));}
     else{float g=lum(kuw(u,1.3*un*gf));vec3 a=vec3(.984,.945,.863),b=vec3(.914,.70,.42),c3=vec3(.79,.19,.17),n=vec3(.094,.173,.224);float j=(kor-.5)*.02,f=.012;o=mix(n,c3,smoothstep(.27-f,.27+f,g+j));o=mix(o,b,smoothstep(.45-f,.45+f,g+j));o=mix(o,a,smoothstep(.68-f,.68+f,g+j));
       {vec3 gk=kuw(u,2.*un);float gn=smoothstep(.014,.022,gk.g-max(gk.r,gk.b));vec3 q=mix(n,vec3(.17,.36,.33),smoothstep(.09-f,.09+f,g+j));q=mix(q,vec3(.42,.58,.45),smoothstep(.22-f,.22+f,g+j));q=mix(q,vec3(.74,.79,.58),smoothstep(.42-f,.42+f,g+j));o=mix(o,q,gn);} // gras en groen
       float bn=step(.5,fract(g0.y*5.+.15));vec3 hl=mix(vec3(.62,.79,.78),vec3(.68,.83,.81),bn);o=mix(o,hl,lu);o=mix(o,n,max(E.r,E.g*.35));o=mix(o,a,.05*step(.8,kor));}

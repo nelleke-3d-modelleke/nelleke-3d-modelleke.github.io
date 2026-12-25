@@ -28,7 +28,7 @@ export async function start(el,o,meld){
   const grond=new T.Mesh(vlak(o.gat),new T.MeshStandardMaterial({color:o.grondkleur||0xb9b1a5,roughness:1})); grond.rotation.x=-Math.PI/2; grond.position.y=o.grond; grond.receiveShadow=true; S.add(grond);
   // begintijd: het uur waarop de echte zon het dichtst bij de zon van de beelden staat
   const draai=o.draai||0; let begin=14, best=9; for(let u=9;u<=18.5;u+=.25){const d=Math.abs(Math.sin((zonnestand(u)[0]+(draai-o.zon[0])*rad)/2)); if(d<best){best=d;begin=u}}
-  const W=maakWeer({S,zon,hemi,mid,straal,draai,grond}); W.zet({uur:begin}); let stijl=0, kam=cam, bijPlat=null; const tekenaar=maakStijl({R,S,verberg:W.verberg}), teken=()=>{if(kam!==cam)W.hoog(kam.top/kam.zoom); stijl?tekenaar.toon(kam,stijl,blad):R.render(S,kam)}; let blad=null; let maakt=null, speelt=0, meldTijd=null;
+  const W=maakWeer({S,zon,hemi,mid,straal,draai,grond}); W.zet({uur:begin}); let stijl=0, kam=cam, bijPlat=null; const tekenaar=maakStijl({R,S,verberg:W.verberg,omgeving:[grond,...groep.O],grondY:o.grond}), teken=()=>{if(kam!==cam)W.hoog(kam.top/kam.zoom); stijl?tekenaar.toon(kam,stijl,blad):R.render(S,kam)}; let blad=null; let maakt=null, speelt=0, meldTijd=null;
   el.prepend(R.domElement); R.domElement.tabIndex=0; R.domElement.setAttribute('aria-label','3D-model, draai met slepen of pijltjestoetsen');
   const C=new OrbitControls(cam,R.domElement); C.enableDamping=true; C.dampingFactor=.09; C.maxDistance=straal*6; C.minDistance=.6; C.maxPolarAngle=Math.PI-.02; C.zoomToCursor=true;
   // omlaag draaien stopt vlak boven de grond, ook als het standpunt omhoog kijkt
