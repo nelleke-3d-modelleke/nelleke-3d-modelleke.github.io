@@ -40,6 +40,8 @@ function bediening(o){
   balk.append(eind); balk.hidden=false; toneel.append(strook,stick,hoogte,tip); modus('draai'); window.nelleke=V;
 }
 knop.prepend(icoon('kubus'));
+// logo rechtsboven in beeld, ook op volledig scherm
+{ const a=maak('a',{className:'beeldmerk',href:'../'},maak('img',{src:'../beeld/logo.png',alt:'',className:'heel'}),maak('img',{src:'../beeld/icoon.png',alt:'',className:'klein'})); a.setAttribute('aria-label','Nelleke 3D Modelleke, naar alle gebouwen'); toneel.append(a) }
 knop.onclick=()=>open3d('',mod);
 const dl=$('groot'), L=[...document.querySelectorAll('#beelden button')]; let nu=0;
 const deel=n=>D.modellen.findIndex(m=>m.standen.some(s=>s[0]==n));
