@@ -3,11 +3,13 @@ import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {maakWeer,zonnestand} from './weer.js';
+import {maakRender} from './licht.js';
 const P=([x,y,z])=>new T.Vector3(x,z,-y);          // model: z omhoog; three: y omhoog
 function vlak(g){ const s=new T.Shape().absarc(0,0,900,0,Math.PI*2); if(g){const [a,b,c,d]=g; s.holes.push(new T.Path().moveTo(a,c).lineTo(a,d).lineTo(b,d).lineTo(b,c).closePath())} return new T.ShapeGeometry(s,64) }
 export async function start(el,o,meld){
   const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); R.setPixelRatio(Math.min(devicePixelRatio,2)); R.shadowMap.enabled=true; R.shadowMap.type=T.PCFShadowMap; R.shadowMap.autoUpdate=false; R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.0;
-  const S=new T.Scene(), lucht=new T.Color(0xc4d8e6); S.background=lucht; S.fog=new T.Fog(lucht,250,700);
+  const S=new T.Scene();
   const cam=new T.PerspectiveCamera(50,1,.1,1500), rad=Math.PI/180; let vuil=2, weg=false;
   // laden, met echte voortgang
   const r=await fetch(o.glb); if(!r.ok) throw Error('Model niet gevonden ('+r.status+')');
@@ -19,10 +21,13 @@ export async function start(el,o,meld){
   for(const k of g.children){ const f=(k.userData.name||k.name)[0], fase=(k.userData.name||'')[1]=='|'?f:''; if(groep[fase])groep[fase].push(k);
     k.traverse(m=>{ if(!m.isMesh)return; m.receiveShadow=true; m.castShadow=true; m.frustumCulled=!m.isInstancedMesh }); }
   const mid=P(o.midden), straal=o.straal;
-  S.add(new T.HemisphereLight(0xdcebf7,0xa89d8e,2.1)); const zon=new T.DirectionalLight(0xfff1dc,3.4), [az,h]=o.zon.map(x=>x*rad);
-  zon.position.copy(mid).add(new T.Vector3(Math.sin(az)*Math.cos(h),Math.sin(h),-Math.cos(az)*Math.cos(h)).multiplyScalar(straal*3)); zon.target.position.copy(mid); zon.castShadow=true;
+  const hemi=new T.HemisphereLight(0xdcebf7,0xa89d8e,2.1), zon=new T.DirectionalLight(0xfff1dc,3.4); S.add(hemi);
+  zon.target.position.copy(mid); zon.castShadow=true;
   const sc=zon.shadow.camera, q=straal*1.15; Object.assign(sc,{left:-q,right:q,top:q,bottom:-q,near:straal,far:straal*5}); zon.shadow.mapSize.setScalar(Math.min(4096,R.capabilities.maxTextureSize)); zon.shadow.bias=-.0004; zon.shadow.normalBias=.06; S.add(zon,zon.target);
   const grond=new T.Mesh(vlak(o.gat),new T.MeshStandardMaterial({color:o.grondkleur||0xb9b1a5,roughness:1})); grond.rotation.x=-Math.PI/2; grond.position.y=o.grond; grond.receiveShadow=true; S.add(grond);
+  // begintijd: het uur waarop de echte zon het dichtst bij de zon van de beelden staat
+  const draai=o.draai||0; let begin=14, best=9; for(let u=9;u<=18.5;u+=.25){const d=Math.abs(Math.sin((zonnestand(u)[0]+(draai-o.zon[0])*rad)/2)); if(d<best){best=d;begin=u}}
+  const W=maakWeer({S,zon,hemi,mid,straal,draai,grond}); W.zet({uur:begin}); let maakt=null, speelt=0, meldTijd=null;
   el.prepend(R.domElement); R.domElement.tabIndex=0; R.domElement.setAttribute('aria-label','3D-model, draai met slepen of pijltjestoetsen');
   const C=new OrbitControls(cam,R.domElement); C.enableDamping=true; C.dampingFactor=.09; C.maxDistance=straal*6; C.minDistance=.6; C.maxPolarAngle=1.62; C.zoomToCursor=true;
   let vlieg=false, yaw=0, pitch=0, reis=null; const stuur={x:0,y:0}; const druk=new Set(), v=new T.Vector3(), E=new T.Euler(0,0,0,'YXZ');
@@ -32,14 +37,16 @@ export async function start(el,o,meld){
     if(direct||stil){zet(1);C.update();vuil=2}else reis={t:0,zet}};
   const modus=x=>{vlieg=x; C.enabled=!x; druk.clear(); stuur.x=stuur.y=0; if(x)richt(); else {cam.getWorldDirection(v); C.target.copy(cam.position).addScaledVector(v,Math.max(4,Math.min(straal*1.5,cam.position.distanceTo(mid)))); C.update()} vuil=2};
   const T_={KeyW:'voor',ArrowUp:'voor',KeyS:'achter',ArrowDown:'achter',KeyA:'links',ArrowLeft:'links',KeyD:'rechts',ArrowRight:'rechts',KeyE:'op',Space:'op',KeyQ:'neer',ShiftLeft:'snel',ShiftRight:'snel'};
-  const toets=(e,aan)=>{const k=T_[e.code]; if(!k||!vlieg||weg||(e.target.closest&&e.target.closest('button,select,input,a')&&e.code=='Space'))return; if(!el.contains(document.activeElement)&&document.activeElement!==document.body)return; e.preventDefault(); aan?druk.add(k):druk.delete(k)};
+  const toets=(e,aan)=>{const k=T_[e.code]; if(!k||maakt||!vlieg||weg||(e.target.closest&&e.target.closest('button,select,input,a')&&e.code=='Space'))return; if(!el.contains(document.activeElement)&&document.activeElement!==document.body)return; e.preventDefault(); aan?druk.add(k):druk.delete(k)};
   addEventListener('keydown',e=>toets(e,true)); addEventListener('keyup',e=>druk.delete(T_[e.code])); addEventListener('blur',()=>druk.clear());
   let vast=null; const cv=R.domElement; cv.addEventListener('pointerdown',e=>{reis=null; cv.focus({preventScroll:true}); if(vlieg){vast=[e.pointerId,e.clientX,e.clientY]; cv.setPointerCapture(e.pointerId)}});
   cv.addEventListener('pointermove',e=>{if(!vlieg||!vast||vast[0]!=e.pointerId)return; const k=cam.fov*rad/el.clientHeight; yaw+=(e.clientX-vast[1])*k; pitch=Math.max(-1.5,Math.min(1.5,pitch+(e.clientY-vast[2])*k)); vast=[e.pointerId,e.clientX,e.clientY]; cam.quaternion.setFromEuler(E.set(pitch,yaw,0)); vuil=2});
   for(const t of['pointerup','pointercancel'])cv.addEventListener(t,()=>vast=null); cv.addEventListener('wheel',e=>{if(vlieg){e.preventDefault(); cam.getWorldDirection(v); cam.position.addScaledVector(v,-Math.sign(e.deltaY)*Math.min(3,Math.abs(e.deltaY)*.02)); vuil=2}},{passive:false});
-  C.addEventListener('change',()=>vuil=2); new ResizeObserver(fov).observe(el); fov();
+  C.addEventListener('change',()=>vuil=2); new ResizeObserver(()=>{if(!maakt)fov()}).observe(el); fov();
   let zicht=true; new IntersectionObserver(x=>{zicht=x[x.length-1].isIntersecting; vuil=2}).observe(el);
   let oud=performance.now(); const snel=new T.Vector3(); R.setAnimationLoop(nu=>{ const dt=Math.min(.05,(nu-oud)/1000); oud=nu; if(!zicht)return;
+    if(maakt){maakt.beeld();return}
+    if(speelt){W.zet({uur:(W.nu.uur+dt*speelt)%24}); R.shadowMap.needsUpdate=true; vuil=2; meldTijd&&meldTijd(W.nu.uur)} if(W.beweegt()){W.tik(dt,R.domElement.height); vuil=2}
     if(reis){reis.t=Math.min(1,reis.t+dt/1.6); const t=reis.t; reis.zet(t*t*(3-2*t)); vuil=2; if(t>=1){reis=null; if(!vlieg)C.update()}}
     else if(vlieg){ const s=(druk.has('snel')?26:8)*Math.max(.7,Math.min(1.6,straal/30)), as=(a,b)=>(druk.has(a)?1:0)-(druk.has(b)?1:0); v.set(as('rechts','links')+stuur.x,0,as('achter','voor')+stuur.y).applyQuaternion(cam.quaternion); v.y+=as('op','neer'); snel.lerp(v.multiplyScalar(s),1-Math.exp(-dt*7));
       if(snel.lengthSq()>1e-4){cam.position.addScaledVector(snel,dt); vuil=2} const m=straal*7; v.copy(cam.position).sub(mid); if(v.length()>m)cam.position.copy(mid).add(v.setLength(m)); }
@@ -49,5 +56,9 @@ export async function start(el,o,meld){
   R.shadowMap.needsUpdate=true; R.compile(S,cam);
   const zie=(f,aan)=>{groep[f].forEach(k=>k.visible=aan); R.shadowMap.needsUpdate=true; vuil=2};
   if(groep.C.length)zie('C',false); { const [p,d,h]=o.begin, k=Math.max(1,Math.min(2,1.15*el.clientHeight/el.clientWidth)); S.userData.thuis=[p.map((x,i)=>d[i]+(x-d[i])*k),d,h]; ga(...S.userData.thuis,true) }
-  return {ga:(...a)=>ga(...a),thuis:()=>ga(...S.userData.thuis),modus,zie,druk,stuur,heeft:f=>groep[f].length>0,info:()=>({...R.info.render,delen:g.children.length,inst:g.children.filter(k=>k.isInstancedMesh||k.children.some(c=>c.isInstancedMesh)).length}),foto:()=>{R.render(S,cam);return cv.toDataURL('image/jpeg',.9)}};
+  // render: n beelden optellen; per(aantal klaar), klaar()
+  const render=(n,per,klaar)=>{ reis=null; druk.clear(); C.enabled=false; R.domElement.style.pointerEvents='none'; const X=maakRender({R,S,cam,zon,hemi,mid,straal,lang:Math.min(R.capabilities.maxTextureSize,matchMedia('(pointer:coarse)').matches?1600:2400)}); let af=false;
+    maakt={beeld(){ if(af)return; X.stap(); per(X.n/n); if(X.n>=n){af=true; klaar()} }}; return {blob:()=>X.blob(),maat:[X.W,X.H],sluit(){ X.weg(); maakt=null; R.domElement.style.pointerEvents=''; C.enabled=!vlieg; fov() }} };
+  const licht={uur:()=>W.nu.uur,weer:()=>W.nu.weer,zet:x=>{W.zet(x); if(W.nu.weer=='regen'||W.nu.weer=='sneeuw')W.tik(.01,R.domElement.height); R.shadowMap.needsUpdate=true; vuil=2},speel:(x,f)=>{speelt=x; meldTijd=f}};
+  return {render,licht,ga:(...a)=>ga(...a),thuis:()=>ga(...S.userData.thuis),modus,zie,druk,stuur,heeft:f=>groep[f].length>0,info:()=>({...R.info.render,delen:g.children.length,inst:g.children.filter(k=>k.isInstancedMesh||k.children.some(c=>c.isInstancedMesh)).length}),foto:()=>{R.render(S,cam);return cv.toDataURL('image/jpeg',.9)}};
 }
