@@ -28,7 +28,7 @@ export async function start(el,o,meld){
   const grond=new T.Mesh(vlak(o.gat),new T.MeshStandardMaterial({color:o.grondkleur||0xb9b1a5,roughness:1})); grond.rotation.x=-Math.PI/2; grond.position.y=o.grond; grond.receiveShadow=true; S.add(grond);
   // begintijd: het uur waarop de echte zon het dichtst bij de zon van de beelden staat
   const draai=o.draai||0; let begin=14, best=9; for(let u=9;u<=18.5;u+=.25){const d=Math.abs(Math.sin((zonnestand(u)[0]+(draai-o.zon[0])*rad)/2)); if(d<best){best=d;begin=u}}
-  const W=maakWeer({S,zon,hemi,mid,straal,draai,grond}); W.zet({uur:begin}); let stijl=0, kam=cam, bijPlat=null; const tekenaar=maakStijl({R,S,verberg:W.verberg}), teken=()=>stijl?tekenaar.toon(kam,stijl):R.render(S,kam); let maakt=null, speelt=0, meldTijd=null;
+  const W=maakWeer({S,zon,hemi,mid,straal,draai,grond}); W.zet({uur:begin}); let stijl=0, kam=cam, bijPlat=null; const tekenaar=maakStijl({R,S,verberg:W.verberg}), teken=()=>{if(kam!==cam)W.hoog(kam.top/kam.zoom); stijl?tekenaar.toon(kam,stijl,blad):R.render(S,kam)}; let blad=null; let maakt=null, speelt=0, meldTijd=null;
   el.prepend(R.domElement); R.domElement.tabIndex=0; R.domElement.setAttribute('aria-label','3D-model, draai met slepen of pijltjestoetsen');
   const C=new OrbitControls(cam,R.domElement); C.enableDamping=true; C.dampingFactor=.09; C.maxDistance=straal*6; C.minDistance=.6; C.maxPolarAngle=1.62; C.zoomToCursor=true;
   // 2D: evenwijdige projectie, dus zonder perspectief
@@ -44,7 +44,9 @@ export async function start(el,o,meld){
       const x=new T.Vector3().setFromMatrixColumn(plat.matrixWorld,0), y=new T.Vector3().setFromMatrixColumn(plat.matrixWorld,1), q=new T.Vector3(); let a=0,b=0; for(let i=0;i<8;i++){q.set(i&1?B.max.x:B.min.x,i&2?B.max.y:B.min.y,i&4?B.max.z:B.min.z).sub(m); a=Math.max(a,Math.abs(q.dot(x))); b=Math.max(b,Math.abs(q.dot(y)))} hh=b*1.28; bb=a*1.12; past(); C2.update(); W.plat(true) }
     vuil=2; if(!stil&&bijPlat)bijPlat(w) };
   let vlieg=false, yaw=0, pitch=0, reis=null; const stuur={x:0,y:0}; const druk=new Set(), v=new T.Vector3(), E=new T.Euler(0,0,0,'YXZ');
-  const fov=()=>{const w=el.clientWidth,h=el.clientHeight; if(!w||!h)return; R.setSize(w,h); cam.aspect=w/h; cam.updateProjectionMatrix(); past(); vuil=2};
+  const fov=()=>{const w=el.clientWidth,h=el.clientHeight; if(!w||!h)return; R.setSize(w,h); cam.aspect=w/h; cam.updateProjectionMatrix(); past(); passe(); vuil=2};
+  // blad: het beeld C (deel van het scherm) verkleind tonen op plek P
+  const passe=()=>{const w=el.clientWidth,h=el.clientHeight; if(!w||!h)return; for(const c of [cam,plat]) if(blad){const {C:c0,P:p,k}=blad; c.setViewOffset(w,h,(c0.x-p.x*k)*w,(c0.y-p.y*k)*h,w*k,h*k)} else if(c.view&&c.view.enabled)c.clearViewOffset()};
   const richt=()=>{E.setFromQuaternion(cam.quaternion); yaw=E.y; pitch=E.x};
   const ga=(pos,doel,hoek,direct)=>{aanzicht(''); bijPlat&&bijPlat('');const a=cam.position.clone(), b=C.target.clone(), f=cam.fov, p=P(pos), d=P(doel), stil=matchMedia('(prefers-reduced-motion:reduce)').matches; const zet=t=>{cam.position.lerpVectors(a,p,t); if(!direct&&t<1)cam.position.y+=Math.sin(Math.PI*t)*Math.min(12,a.distanceTo(p)*.12); C.target.lerpVectors(b,d,t); cam.fov=f+(hoek-f)*t; cam.updateProjectionMatrix(); cam.lookAt(C.target); richt()};
     if(direct||stil){zet(1);C.update();vuil=2}else reis={t:0,zet}};
@@ -71,9 +73,9 @@ export async function start(el,o,meld){
   const zie=(f,aan)=>{groep[f].forEach(k=>k.visible=aan); R.shadowMap.needsUpdate=true; vuil=2};
   if(groep.C.length)zie('C',false); { const [p,d,h]=o.begin, k=Math.max(1,Math.min(2,1.15*el.clientHeight/el.clientWidth)); S.userData.thuis=[p.map((x,i)=>d[i]+(x-d[i])*k),d,h]; ga(...S.userData.thuis,true) }
   // render: n beelden optellen; per(aantal klaar), klaar()
-  const mobiel=matchMedia('(pointer:coarse)').matches, maxTex=R.capabilities.maxTextureSize, render=({W:bw,H:bh,uit,n},per,klaar)=>{ reis=null; druk.clear(); C.enabled=C2.enabled=false; R.domElement.style.pointerEvents='none'; const pr=R.getPixelRatio(); W.tik(0,bh/uit.h); const X=maakRender({R,S,cam:kam,zon,hemi,mid,straal,stijl,tekenaar,W:bw,H:bh,uit,n,tegel:Math.min(maxTex,mobiel?1500:2560)}); let af=false;
+  const mobiel=matchMedia('(pointer:coarse)').matches, maxTex=R.capabilities.maxTextureSize, render=({W:bw,H:bh,uit,n},per,klaar)=>{ reis=null; druk.clear(); if(kam===plat)W.hoog(plat.top/plat.zoom); C.enabled=C2.enabled=false; R.domElement.style.pointerEvents='none'; const pr=R.getPixelRatio(); W.tik(0,bh/uit.h); const X=maakRender({R,S,cam:kam,zon,hemi,mid,straal,stijl,tekenaar,W:bw,H:bh,uit,n,tegel:Math.min(maxTex,mobiel?1500:2560)}); let af=false;
     maakt={beeld(){ if(af)return; af=X.stap(); per(af?1:X.deel); if(af)klaar() }}; return {blad:X.blad,tegels:X.tegels,sluit(){ X.weg(); maakt=null; R.domElement.style.pointerEvents=''; C.enabled=!vlieg&&kam===cam; C2.enabled=kam===plat; R.setPixelRatio(pr); fov() }} };
-  const beeld={scherm:()=>[R.domElement.width,R.domElement.height],maxPunten:mobiel?15e6:64e6,detail:x=>{tekenaar.det.value=x; vuil=2},stijl:n=>{stijl=STIJLEN.indexOf(n); if(!stijl)tekenaar.vrij(); vuil=2},aanzicht:w=>aanzicht(w),bij:f=>bijPlat=f,zijden:zijden.sort((a,b)=>{const c=x=>{const [p,d]=o.begin; return (p[0]-d[0])*Math.sin(x.a*rad)+(p[1]-d[1])*Math.cos(x.a*rad)};return c(b)-c(a)})};
+  const beeld={blad:b=>{blad=b&&{...b,k:b.C.w/b.P.w}; passe(); vuil=2},scherm:()=>[R.domElement.width,R.domElement.height],maxPunten:mobiel?15e6:64e6,detail:x=>{tekenaar.det.value=x; vuil=2},stijl:n=>{stijl=STIJLEN.indexOf(n); if(!stijl)tekenaar.vrij(); vuil=2},aanzicht:w=>aanzicht(w),bij:f=>bijPlat=f,zijden:zijden.sort((a,b)=>{const c=x=>{const [p,d]=o.begin; return (p[0]-d[0])*Math.sin(x.a*rad)+(p[1]-d[1])*Math.cos(x.a*rad)};return c(b)-c(a)})};
   const licht={uur:()=>W.nu.uur,weer:()=>W.nu.weer,zet:x=>{W.zet(x); if(W.nu.weer=='regen'||W.nu.weer=='sneeuw')W.tik(.01,R.domElement.height); R.shadowMap.needsUpdate=true; vuil=2},speel:(x,f)=>{speelt=x; meldTijd=f}};
   return {beeld,render,licht,ga:(...a)=>ga(...a),thuis:()=>ga(...S.userData.thuis),modus,zie,druk,stuur,heeft:f=>groep[f].length>0,info:()=>({...R.info.render,delen:g.children.length,inst:g.children.filter(k=>k.isInstancedMesh||k.children.some(c=>c.isInstancedMesh)).length}),foto:()=>{teken();return cv.toDataURL('image/jpeg',.9)}};
 }

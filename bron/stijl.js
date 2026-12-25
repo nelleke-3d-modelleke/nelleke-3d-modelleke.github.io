@@ -44,7 +44,7 @@ export function maakStijl({R,S,verberg}){
   const lijnen=(kam,g,doel,dik)=>{ const m=kam.projectionMatrix.elements, plat=kam.isOrthographicCamera; eM.uniforms.g.value=g.texture; eM.uniforms.px.value.set(1/g.width,1/g.height); eM.uniforms.plat.value=plat?1:0; eM.uniforms.pr.value.set(1/m[0],1/m[5],plat?-m[12]:m[8],plat?-m[13]:m[9]); eM.uniforms.dik.value=dik; R.setRenderTarget(doel); lijn.render(R) };
   const verf=(c,e,W,H,s,un,vak)=>{ Object.assign(sM.uniforms.c,{value:c}); sM.uniforms.e.value=e; sM.uniforms.maat.value.set(W,H); sM.uniforms.un.value=un; sM.uniforms.vak.value.set(...(vak||[0,0,W,H])); sM.uniforms.s.value=s; R.setRenderTarget(null); eind.render(R) };
   const gdoel=(W,H)=>new T.WebGLRenderTarget(W,H,{type:zwevend,minFilter:T.NearestFilter,magFilter:T.NearestFilter});
-  return {det,diepte,lijnen,verf,gdoel, toon(kam,s){ const W=R.domElement.width,H=R.domElement.height,k=R.getPixelRatio()<1.5&&W*H<2.2e6?2:1;
+  return {det,diepte,lijnen,verf,gdoel, toon(kam,s,b){ const W=R.domElement.width,H=R.domElement.height,k=R.getPixelRatio()<1.5&&W*H<2.2e6?2:1;
       if(!rc||rc.width!=W||rc.height!=H){ [rc,rg,re].forEach(x=>x&&x.dispose()); rc=new T.WebGLRenderTarget(W,H,{type:T.HalfFloatType,samples:4}); rg=gdoel(W*k,H*k); re=new T.WebGLRenderTarget(W*k,H*k,{depthBuffer:false}) }
-      R.setRenderTarget(rc); R.render(S,kam); diepte(kam,rg); lijnen(kam,rg,re,Math.max(1,k*Math.min(H,W*1.1)/800)); verf(rc.texture,re.texture,W,H,s,Math.min(H,W*1.1)/800) }, vrij(){[rc,rg,re].forEach(x=>x&&x.dispose()); rc=rg=re=null}};
+      R.setRenderTarget(rc); R.render(S,kam); diepte(kam,rg); const un=Math.min(H,W*1.1)/800/(b?b.k:1); lijnen(kam,rg,re,Math.max(1,k*un)); b?verf(rc.texture,re.texture,b.P.w*W,b.P.h*H,s,un,[-b.P.x*W,-(1-b.P.y-b.P.h)*H,W,H]):verf(rc.texture,re.texture,W,H,s,un) }, vrij(){[rc,rg,re].forEach(x=>x&&x.dispose()); rc=rg=re=null}};
 }
