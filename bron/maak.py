@@ -50,7 +50,7 @@ def gebouw(s,R,U):
             f=f'{U}/model/{m[0]}.glb'
             with tempfile.TemporaryDirectory() as t:
                 subprocess.run([sys.executable,W+'/bron/glb.py',R,m[1],t+'/r'],check=True); subprocess.run(['node',W+'/bron/glb.mjs',t+'/r',f],check=True)
-            mid,str_=maat(R,m[1]); kerk=m[1]!='scene'
+            mid,str_=g.get('maat') or maat(R,m[1]); kerk=m[1]!='scene'
             st=[[n,BIJ[n],*C[n]] for n,_ in L if n in C and (s!='peperbus' or n.startswith('kerk')==kerk)]
             hoog=[mid[0]+str_*1.0,mid[1]-str_*1.5,mid[2]+str_*.75]; begin=next((x for x in st if x[0] in('lucht','lucht_voor','lucht_markt','lucht_west','kerk_lucht_zo')),None)
             M.append(dict(glb=f'model/{m[0]}.glb?{v(f)}',bytes=os.path.getsize(f),naam=m[2],midden=mid,straal=str_,zon=g['zon'],draai=g.get('draai',0),grond=g['z'],gat=g.get('gat'),grondkleur=int(g.get('gk','0xb9b1a5'),16),standen=st,begin=[[mid[0]+str_*1.5,mid[1]-str_*2.2,mid[2]+str_*.5],mid,46] if m[0] in('peperbus','nedalco-schoorsteen') else begin[2:] if begin else [hoog,mid,46]))
