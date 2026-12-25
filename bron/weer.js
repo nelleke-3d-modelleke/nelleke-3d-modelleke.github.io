@@ -17,8 +17,8 @@ export function maakWeer({S,zon,hemi,mid,straal,draai,grond}){
       float na=uNat*(.45+.55*smoothstep(.1,.8,nW.y)); diffuseColor.rgb*=1.-.38*na; roughnessFactor=mix(roughnessFactor,.32,na*.8);
       ${['','totalEmissiveRadiance+=uLicht*vec3(1.,.58,.24)*(.12+1.25*smoothstep(.42,.6,rs(vWp*.42+3.)));','totalEmissiveRadiance+=uLicht*vec3(1.,.72,.4)*3.2;','totalEmissiveRadiance+=uLicht*(diffuse*2.+vec3(.5));'][soort]}`) }; m.needsUpdate=true };
   S.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(pas)});
-  const D={uZen:{value:K(0)},uHor:{value:K(0)},uZon:{value:new T.Vector3()},uZk:{value:K(0)},uDek:{value:0},uNacht:{value:0},uWk:{value:K(0)},uWs:{value:K(0)}};
-  const koepel=new T.Mesh(new T.SphereGeometry(1,48,32),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,depthTest:false,uniforms:D,vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.);gl_Position=p.xyww;}',
+  const D={plat:{value:0},uZen:{value:K(0)},uHor:{value:K(0)},uZon:{value:new T.Vector3()},uZk:{value:K(0)},uDek:{value:0},uNacht:{value:0},uWk:{value:K(0)},uWs:{value:K(0)}};
+  const koepel=new T.Mesh(new T.SphereGeometry(1,48,32),new T.ShaderMaterial({side:T.DoubleSide,depthWrite:false,depthTest:false,uniforms:D,vertexShader:'varying vec3 d;uniform float plat;void main(){if(plat>.5){vec2 q=position.xy*3.;gl_Position=vec4(q,1.,1.);d=transpose(mat3(viewMatrix))*vec3(q.x*.6,q.y*.42+.3,-1.);return;}d=position;vec4 p=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.);gl_Position=p.xyww;}',
     fragmentShader:'varying vec3 d;uniform vec3 uZen,uHor,uZon,uZk,uWk,uWs;uniform float uDek,uNacht;'+RUIS+`float fb(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*rs(p);p=p*2.07+7.;a*=.5;}return s;}
     void main(){vec3 v=normalize(d);float h=max(v.y,0.);vec3 c=mix(uHor,uZen,pow(h,.55));float z=max(dot(v,uZon),0.);
     if(v.y>0.){vec3 q=floor(v*210.);float st=step(.9975,hs(q))*smoothstep(.48,.1,length(fract(v*210.)-.5));c+=uNacht*st*smoothstep(0.,.25,v.y)*1.1;}
@@ -44,6 +44,6 @@ export function maakWeer({S,zon,hemi,mid,straal,draai,grond}){
     const helder=L(1.35,.9,nacht); D.uZen.value.copy(zen).multiplyScalar(helder); D.uHor.value.copy(hor).multiplyScalar(helder); D.uZon.value.copy(r); D.uZk.value.copy(zon.color).multiplyScalar(maan?.35:hg<-1?.2:1); D.uDek.value=w.dek; D.uNacht.value=nacht*(1-w.grijs);
     D.uWk.value.copy(hor).lerp(A.set(0xffffff),.55*(1-nacht)*(1-w.grijs)).multiplyScalar(w.grijs?1.12*helder:1.3*helder); D.uWs.value.copy(zen).lerp(hor,.6).multiplyScalar(w.grijs?.86*helder:helder);
     S.fog.color.copy(D.uHor.value); S.fog.near=w.mist[0]; S.fog.far=w.mist[1]; U.uSneeuw.value=w.sneeuw||0; U.uNat.value=w.nat||0; U.uLicht.value=Math.max(Math.max(0,Math.min(1,(6-hg)/10)),w.grijs>.9&&nu.weer!='sneeuw'?.25:0);
-    regen.visible=!!w.nat; vlok.visible=!!w.sneeuw; pU.uK.value.copy(D.uHor.value).lerp(A.set(0xffffff),w.sneeuw?.75:.45).multiplyScalar(L(1.1,.55,nacht)); zon.castShadow=zon.intensity>.02; }
-  return {nu,zet,koepel,beweegt:()=>!stil&&(regen.visible||vlok.visible),tik:(dt,px)=>{pU.uT.value+=dt; pU.uPx.value=px}};
+    regen.visible=!!w.nat&&!D.plat.value; vlok.visible=!!w.sneeuw&&!D.plat.value; pU.uK.value.copy(D.uHor.value).lerp(A.set(0xffffff),w.sneeuw?.75:.45).multiplyScalar(L(1.1,.55,nacht)); zon.castShadow=zon.intensity>.02; }
+  return {nu,zet,verberg:[koepel,regen,vlok],plat:a=>{D.plat.value=a?1:0;zet()},beweegt:()=>!stil&&(regen.visible||vlok.visible),tik:(dt,px)=>{pU.uT.value+=dt; pU.uPx.value=px}};
 }
