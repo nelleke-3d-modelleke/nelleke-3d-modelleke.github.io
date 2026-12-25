@@ -1,0 +1,17 @@
+{
+ "private": true,
+ "type": "module",
+ "dependencies": {
+  "@gltf-transform/core": "4.5.1",
+  "@gltf-transform/extensions": "4.5.1",
+  "@gltf-transform/functions": "4.5.1",
+  "meshoptimizer": "1.3.0",
+  "three": "0.188.0"
+ },
+ "devDependencies": {
+  "esbuild": "^0.28.2"
+ },
+ "scripts": {
+  "bundel": "esbuild viewer.js --bundle --minify --format=esm --legal-comments=linked --outfile=../lib/viewer.js"
+ }
+}

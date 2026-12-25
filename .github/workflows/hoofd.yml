@@ -1,0 +1,20 @@
+name: hoofdpagina
+on:
+  push: {branches: [main]}
+  workflow_dispatch:
+concurrency: {group: pages}
+jobs:
+  pagina:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: {contents: read, pages: write, id-token: write}
+    environment: {name: github-pages, url: "${{ steps.uit.outputs.page_url }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd bron && npm ci --no-audit --no-fund && npm run bundel
+      - run: python3 -m venv v && v/bin/pip -q install numpy pillow
+      - run: mkdir uit && v/bin/python bron/maak.py hoofd uit
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: uit}
+      - id: uit
+        uses: actions/deploy-pages@v4

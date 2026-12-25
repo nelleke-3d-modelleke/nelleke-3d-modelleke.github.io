@@ -1,0 +1,24 @@
+# Wordt aangeroepen door elke gebouwrepo: maakt en publiceert de pagina van dat gebouw.
+name: gebouwpagina
+on: {workflow_call: {}}
+jobs:
+  pagina:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: {contents: read, pages: write, id-token: write}
+    environment: {name: github-pages, url: "${{ steps.uit.outputs.page_url }}"}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: m}
+      - uses: actions/checkout@v4
+        with: {repository: nelleke-3d-modelleke/nelleke-3d-modelleke.github.io, path: site}
+      - name: Model uit het FreeCAD-bestand lezen
+        run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/m:/werk" ghcr.io/nelleke-3d-modelleke/tooling:latest scene
+      - run: npm ci --no-audit --no-fund
+        working-directory: site/bron
+      - run: python3 -m venv v && v/bin/pip -q install numpy pillow
+      - run: v/bin/python site/bron/maak.py gebouw "${{ github.event.repository.name }}" m uit
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: uit}
+      - id: uit
+        uses: actions/deploy-pages@v4
