@@ -70,13 +70,14 @@ def gebouw(s,R,U):
 <dialog id="groot"><img alt=""><p><span></span><button id="hier" class="knop">Ga hier staan in 3D</button></p><button id="terug" aria-label="Vorige">‹</button><button id="door" aria-label="Volgende">›</button><button id="dicht" aria-label="Sluiten">×</button></dialog>'''
         d=json.dumps(dict(slug=s,modellen=M),ensure_ascii=False).replace('</','<\\/')
         pagina(U+'/index.html',f"{g['n']} in 3D",g['kort']+' Vlieg rond het 3D-model en bekijk de beelden.',inh,'../',f'<script type="application/json" id="gegevens">{d}</script>{SCH%"../"}<script type="module" src="../gebouw.js"></script>',f'{s}/beeld/kop.webp')
+TEL='nul een twee drie vier vijf zes zeven acht negen tien elf twaalf dertien veertien vijftien zestien zeventien achttien negentien twintig'.split()
 def hoofd(U):
     kaart=lambda g,gr=0:f'''<a class="kaart" href="{g['s']}/"><img loading="lazy" src="{g['s']}/beeld/kop{'' if gr else '-k'}.webp" alt=""><h3>{e(g['n'])}</h3><p class="jaar">{e(g['p'])}</p><p>{e(g['kort'])}</p></a>'''
     a=VERG['oude-station']
-    inh=f'''<section class="kop band"><h1>Bergen op Zoom in 3D</h1><p class="sub">Elf gebouwen om omheen te vliegen. Twee ervan bestaan niet meer.</p></section>{schuif('schuif',a[0],f'oude-station/beeld/{a[1]}.webp',*a[2:])}
+    inh=f'''<section class="kop band"><h1>Bergen op Zoom in 3D</h1><p class="sub">{TEL[len(G)].capitalize()} gebouwen om omheen te vliegen. {TEL[sum(1 for g in G if g.get("weg"))].capitalize()} ervan bestaan niet meer.</p></section>{schuif('schuif',a[0],f'oude-station/beeld/{a[1]}.webp',*a[2:])}
 <section class="band" id="gebouwen"><h2>Verdwenen</h2><div class="kaarten groot">{''.join(kaart(g,1) for g in G if g.get('weg'))}</div><h2>Staat er nog</h2><div class="kaarten">{''.join(kaart(g) for g in G if not g.get('weg'))}</div></section>
 <section class="band donker"><h2>Wat gemeten is, en wat niet</h2><div class="vlak3"><div><h3>Meten</h3><p>Daken en omtrekken komen uit laserhoogtemetingen en de gebouwenregistratie. Bij verdwenen gebouwen rekenen we vanuit oude foto’s terug.</p></div><div><h3>Tekenen</h3><p>Elk gebouw is een FreeCAD-model op ware grootte, van muur tot raamroede. De 3D-weergave op deze site komt rechtstreeks uit dat bestand.</p></div><div><h3>Benoemen</h3><p>Bij elk gebouw staat wat gemeten is en wat aangenomen, zoals kleuren bij zwart-witfoto’s.</p></div></div><p><a class="knop" href="uitleg/">Lees de uitleg</a></p></section>'''
-    pagina(U+'/index.html','Bergen op Zoom in 3D','Gedetailleerde 3D-modellen van elf gebouwen in Bergen op Zoom. Vlieg eromheen in je browser, ook om het gesloopte station en Thalia.',inh,'',SCH%'','oude-stadhuis/beeld/kop.webp')
+    pagina(U+'/index.html','Bergen op Zoom in 3D',f'Gedetailleerde 3D-modellen van {TEL[len(G)]} gebouwen in Bergen op Zoom. Vlieg eromheen in je browser, ook om het gesloopte station, Thalia en Villa Meilust.',inh,'',SCH%'','oude-stadhuis/beeld/kop.webp')
     T=O+'tooling'
     inh=f'''<section class="kop band"><h1>Uitleg</h1><p class="sub">Hoe je de modellen bekijkt, opent en zelf bouwt, en hoe ze gemaakt zijn.</p></section>
 <section class="band tekst"><h2>Rondvliegen in de browser</h2><p>Open een gebouw en kies <strong>Vlieg rond in 3D</strong>. Er zijn twee manieren om te bewegen:</p>
