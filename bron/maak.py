@@ -70,7 +70,7 @@ def gebouw(s,R,U):
 <dialog id="groot"><img alt=""><p><span></span><button id="hier" class="knop">Ga hier staan in 3D</button></p><button id="terug" aria-label="Vorige">‹</button><button id="door" aria-label="Volgende">›</button><button id="dicht" aria-label="Sluiten">×</button></dialog>'''
         d=json.dumps(dict(slug=s,modellen=M),ensure_ascii=False).replace('</','<\\/')
         pagina(U+'/index.html',f"{g['n']} in 3D",g['kort']+' Vlieg rond het 3D-model en bekijk de beelden.',inh,'../',f'<script type="application/json" id="gegevens">{d}</script>{SCH%"../"}<script type="module" src="../gebouw.js"></script>',f'{s}/beeld/kop.webp')
-TEL='nul een twee drie vier vijf zes zeven acht negen tien elf twaalf dertien veertien vijftien zestien zeventien achttien negentien twintig'.split()
+TEL='nul een twee drie vier vijf zes zeven acht negen tien elf twaalf dertien veertien vijftien zestien zeventien achttien negentien twintig eenentwintig tweeëntwintig drieëntwintig vierentwintig vijfentwintig zesentwintig zevenentwintig achtentwintig negenentwintig dertig'.split()
 def hoofd(U):
     kaart=lambda g,gr=0:f'''<a class="kaart" href="{g['s']}/"><img loading="lazy" src="{g['s']}/beeld/kop{'' if gr else '-k'}.webp" alt=""><h3>{e(g['n'])}</h3><p class="jaar">{e(g['p'])}</p><p>{e(g['kort'])}</p></a>'''
     a=VERG['oude-station']
