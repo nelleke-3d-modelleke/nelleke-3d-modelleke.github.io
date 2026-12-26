@@ -23,15 +23,7 @@ export function vlakcode(n){
   else if(n=='water') c=`{float q=1.-smoothstep(.05,.6,w);normal=normalize(normal+(viewMatrix*vec4(vk(p*vec3(2.,1.,3.))-.5,0.,vk(p*vec3(2.,1.,3.)+20.)-.5,0.)).xyz*.12*q);roughnessFactor=.04;}`;
   else if(n=='woeligwater') c=`{float q=1.-smoothstep(.03,.3,w);vec3 a=p*vec3(11.,1.,11.);normal=normalize(normal+(viewMatrix*vec4(vk(a)-.5+.5*(vk(a*3.1)-.5),0.,vk(a+20.)-.5+.5*(vk(a*3.1+20.)-.5),0.)).xyz*.5*q);roughnessFactor=.05;}`;
   else if(n=='schuim'||n=='waterstraal') c=`roughnessFactor=.12;`;
-  else if(n=='omgeving') c=`{ // buurpanden: rustige tinten per gevel, pannendaken en vage ramen
-    float id=hs(floor(nW*4.+.5)+floor(vec3(dot(vWp,nW)*.5+.25)));float id2=fract(id*37.7);
-    if(nW.y>.93)diffuseColor.rgb=vec3(.15,.15,.148)*mix(.7,1.25,id2)*mix(.8,1.15,vk(p*.5));
-    else if(nW.y>.2){float g=1.-smoothstep(.05,.2,w);vec2 pq=steen(vec2(dot(vWp,normalize(cross(nW,vec3(0.,1.,0.)))),vWp.y),vec2(.24,.2),.012);diffuseColor.rgb=mix(vec3(.17,.082,.057),vec3(.095,.088,.085),step(.55,id))*mix(.8,1.2,id2)*(1.+g*(.3*(pq.y-.5)-.35*pq.x));}
-    else if(nW.y>-.2){vec3 tg=normalize(cross(nW,vec3(0.,1.,0.)));float u=dot(vWp,tg),h=vWp.y-uGy;vec3 m=id<.62?mix(vec3(.21,.105,.075),vec3(.145,.085,.068),id2):mix(vec3(.40,.36,.30),vec3(.30,.29,.27),id2);
-      if(id<.62){float g=1.-smoothstep(.01,.05,w);vec2 b=steen(vec2(u,h),vec2(.22,.066),.006);m=mix(m*mix(1.,mix(.75,1.25,b.y),g),vec3(.38,.34,.29),b.x*g*.7);}
-      vec2 f=abs(vec2(fract(u/2.4+id*7.),fract((h+.1+id2*.3)/3.1))-vec2(.5,.52));float r=step(h,14.);float kz=r*(1.-smoothstep(.222,.222+w*.4,f.x))*(1.-smoothstep(.275,.275+w*.3,f.y)),ru=r*(1.-smoothstep(.195,.195+w*.4,f.x))*(1.-smoothstep(.25,.25+w*.3,f.y))*(1.-(1.-smoothstep(.012,.012+w*.4,f.x)));
-      m*=mix(.8,1.12,vk(p*.5));diffuseColor.rgb=mix(mix(m,vec3(.46,.45,.41),kz),vec3(.035,.042,.05),ru);roughnessFactor=mix(.9,.08,ru);}
-    }`;
+  else if(n=='omgeving') c=`diffuseColor.rgb=vec3(.40,.395,.385)*mix(.92,1.06,step(.2,nW.y));roughnessFactor=.95;`;      // buurpanden: effen grijze blokken
   else if(BAK.test(n)&&!/^(hout|bruin)\d?$/.test(n)) c=`diffuseColor.rgb*=mix(1.,mix(.72,1.3,vId),stp)*mix(1.,mix(.78,1.24,rs(vWp*vec3(6.,16.,6.))),1.-stp);diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,mix(.8,1.12,fract(vId*17.3)));${tint('.80','1.16')}vk(p*.45));${tint('.86','1.12')}rs(p*31.));${vocht}${streep}${bult(40,.55)}`;
   else if(DAK.test(n)) c=`diffuseColor.rgb*=mix(.80,1.2,mix(rs(vWp*vec3(4.,9.,4.)),vId,stp));${tint('.8','1.15')}vk(p*.4));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.105,.055),.28*smoothstep(.55,.85,vk(p*1.7+4.)));roughnessFactor=mix(.45,.72,rs(p*3.));${bult(30,.3)}`;
   else if(ZINK.test(n)) c=`${tint('.78','1.18')}vk(p*vec3(1.2,.5,1.2)));${streep}roughnessFactor=.5+.2*rs(p*4.);${bult(9,.05)}`;

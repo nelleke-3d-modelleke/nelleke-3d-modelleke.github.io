@@ -8,15 +8,15 @@ await S.ready; await MeshoptEncoder.ready;
 const [,,ruw,uit,fijn]=process.argv, FIJN=+fijn||.006, J=JSON.parse(fs.readFileSync(ruw+'.json')), B=fs.readFileSync(ruw+'.bin'), ab=B.buffer.slice(B.byteOffset,B.byteOffset+B.length);
 const doc=new Document(), buf=doc.createBuffer(), sc=doc.createScene(), inst=doc.createExtension(EXTMeshGPUInstancing), mats={}, groep={}; let t0=0,t1=0;
 const lin=x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4;
-const mat=k=>mats[k]??=(()=>{const c=k=='omgeving'?[.80,.79,.77]:(J.kleuren[k]||[.6,.6,.6]), glas=k.startsWith('glas'), metaal={goud:.9,brons:.6}[k]||0;
+const mat=k=>mats[k]??=(()=>{const c=k=='omgeving'?[.80,.79,.77]:(k=='patina'?[1,1,1]:J.kleuren[k]||[.6,.6,.6]), glas=k.startsWith('glas'), metaal={goud:.9,brons:.6}[k]||0;
   return doc.createMaterial(k).setBaseColorFactor([...c.slice(0,3).map(lin),1]).setRoughnessFactor(glas?.12:/water$/.test(k)?.08:metaal?.3:k.startsWith('lood')?.5:.88).setMetallicFactor(metaal).setDoubleSided(true)})();
 const mesh=(naam,v,f,k,nr)=>doc.createMesh(naam).addPrimitive((nr?doc.createPrimitive().setAttribute('NORMAL',doc.createAccessor().setType('VEC3').setArray(nr).setBuffer(buf)):doc.createPrimitive()).setMaterial(mat(k)).setAttribute('POSITION',doc.createAccessor().setType('VEC3').setArray(v).setBuffer(buf)).setIndices(doc.createAccessor().setType('SCALAR').setArray(f).setBuffer(buf)));
 function zacht(v,f,hoek=48){ // zachte normalen, met een scherpe rand waar vlakken meer dan <hoek> graden knikken
-  const n=f.length/3, N=[], bij=Array.from({length:v.length/3},()=>[]), c=Math.cos(hoek*Math.PI/180), uv=[], un=[], uf=new Uint32Array(f.length), al=new Map();
+  const n=f.length/3, N=[], van=[], bij=Array.from({length:v.length/3},()=>[]), c=Math.cos(hoek*Math.PI/180), uv=[], un=[], uf=new Uint32Array(f.length), al=new Map();
   for(let i=0;i<n;i++){ const [a,b,d]=[0,1,2].map(j=>[0,1,2].map(k=>v[3*f[3*i+j]+k])), p=b.map((x,k)=>x-a[k]), q=d.map((x,k)=>x-a[k]), m=[p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]]; N.push([m,Math.hypot(...m)||1e-12]); for(let j=0;j<3;j++)bij[f[3*i+j]].push(i) }
   for(let i=0;i<n;i++)for(let j=0;j<3;j++){ const p=f[3*i+j], [m,l]=N[i], s=[0,0,0]; for(const t of bij[p]){ const [o,r]=N[t]; if((m[0]*o[0]+m[1]*o[1]+m[2]*o[2])/(l*r)>=c)for(let k=0;k<3;k++)s[k]+=o[k] }
-    const h=Math.hypot(...s)||1, z=s.map(x=>x/h), sl=p+'|'+z.map(x=>Math.round(x*200)); let q=al.get(sl); if(q===undefined){ q=uv.length/3; al.set(sl,q); uv.push(v[3*p],v[3*p+1],v[3*p+2]); un.push(...z) } uf[3*i+j]=q }
-  return [new Float32Array(uv),uf,new Float32Array(un)] }
+    const h=Math.hypot(...s)||1, z=s.map(x=>x/h), sl=p+'|'+z.map(x=>Math.round(x*200)); let q=al.get(sl); if(q===undefined){ q=uv.length/3; al.set(sl,q); uv.push(v[3*p],v[3*p+1],v[3*p+2]); un.push(...z); van.push(p) } uf[3*i+j]=q }
+  return [new Float32Array(uv),uf,new Float32Array(un),van] }
 function trs(m){ // null als het geen zuivere draaiing + verplaatsing is
   const r=[0,1,2].map(i=>m[i].slice(0,3)), d=r[0][0]*(r[1][1]*r[2][2]-r[1][2]*r[2][1])-r[0][1]*(r[1][0]*r[2][2]-r[1][2]*r[2][0])+r[0][2]*(r[1][0]*r[2][1]-r[1][1]*r[2][0]);
   for(let i=0;i<3;i++)for(let j=0;j<3;j++){const s=r[0][i]*r[0][j]+r[1][i]*r[1][j]+r[2][i]*r[2][j]; if(Math.abs(s-(i==j))>2e-3)return null}
@@ -28,8 +28,9 @@ for(const d of J.delen){
   let v=new Float32Array(ab,d.v,d.nv*3), f=new Uint32Array(ab,d.f,d.nf*3); t0+=d.nf*d.m.length;
   if(d.nf>40&&d.fase!='O'&&d.fase!='M'&&!d.kleur.startsWith('tableau')){ let e=FIJN; for(;;){ const r=S.simplify(f,v,3,0,e,['ErrorAbsolute'])[0]; if(r.length>=3) f=r; if(f.length/3*d.m.length<60000||e>=FIJN*2) break; e*=1.42 } }
   if(!f.length) continue;
-  { const n=new Int32Array(v.length/3).fill(-1), w=[]; f=f.map(i=>{ if(n[i]<0){n[i]=w.length/3; w.push(v[3*i],v[3*i+1],v[3*i+2])} return n[i]}); v=new Float32Array(w) }
-  let nr=null; if(d.glad) [v,f,nr]=zacht(v,f);
+  let kl=null; { const c=d.c===undefined?null:new Float32Array(ab,d.c,d.nv*3), n=new Int32Array(v.length/3).fill(-1), w=[], u=[]; f=f.map(i=>{ if(n[i]<0){n[i]=w.length/3; w.push(v[3*i],v[3*i+1],v[3*i+2]); if(c)for(let j=0;j<3;j++)u.push((c[3*i+j]/65535)**2)} return n[i]}); v=new Float32Array(w); if(c)kl=u }
+  let nr=null; if(d.glad){ let bij; [v,f,nr,bij]=zacht(v,f); if(kl)kl=Float32Array.from(bij.flatMap(i=>[kl[3*i],kl[3*i+1],kl[3*i+2]])) }
+  if(kl){ const m=mesh(d.naam,v,f,d.kleur,nr); m.listPrimitives()[0].setAttribute('COLOR_0',doc.createAccessor().setType('VEC3').setArray(Float32Array.from(kl)).setBuffer(buf)); sc.addChild(doc.createNode(d.fase+'|'+d.naam).setMesh(m)); t1+=f.length/3; continue }
   t1+=f.length/3*d.m.length; const T=d.m.map(trs), herhaal=(d.fase=='M'||d.m.length>=4&&f.length/3*d.m.length>3000)&&T.every(Boolean);
   if(herhaal){ const P=new Float32Array(T.flatMap(x=>x.t)), Q=new Float32Array(T.flatMap(x=>x.q));
     sc.addChild(doc.createNode(d.fase+'|'+d.naam).setMesh(mesh(d.naam,v,f,d.kleur,nr)).setExtension('EXT_mesh_gpu_instancing',inst.createInstancedMesh().setAttribute('TRANSLATION',doc.createAccessor().setType('VEC3').setArray(P).setBuffer(buf)).setAttribute('ROTATION',doc.createAccessor().setType('VEC4').setArray(Q).setBuffer(buf)))) }
