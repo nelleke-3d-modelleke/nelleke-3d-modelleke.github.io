@@ -5,15 +5,13 @@
 @font-face{font-family:N-elite;src:url(lettertype/special-elite.woff2) format('woff2');font-weight:100 900;font-display:swap}
 @font-face{font-family:N-fraktur;src:url(lettertype/unifrakturcook.woff2) format('woff2');font-weight:100 900;font-display:swap}
 @font-face{font-family:N-architect;src:url(lettertype/architects-daughter.woff2) format('woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:N-jugend;src:url(lettertype/amarante.woff2) format('woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:N-federant;src:url(lettertype/federant.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:N-league;src:url(lettertype/league-gothic.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:N-franklin;src:url(lettertype/libre-franklin.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:N-federo;src:url(lettertype/federo.woff2) format('woff2');font-weight:100 900;font-display:swap}
 @font-face{font-family:N-goudy;src:url(lettertype/goudy-bookletter-1911.woff2) format('woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:N-baksteen;src:url(lettertype/nelleke-baksteen.woff2) format('woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:N-caprasimo;src:url(lettertype/caprasimo.woff2) format('woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:N-deco;src:url(lettertype/limelight.woff2) format('woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:N-poiret;src:url(lettertype/poiret-one.woff2) format('woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:N-bioscoop;src:url(lettertype/righteous.woff2) format('woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:N-neon;src:url(lettertype/yesteryear.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:N-cabin;src:url(lettertype/cabin.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:N-staatliches;src:url(lettertype/staatliches.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:N-jost;src:url(lettertype/jost.woff2) format('woff2');font-weight:100 900;font-display:swap}
 :root{color-scheme:light dark;--bg:light-dark(#fff,#12202a);--ink:light-dark(#182c39,#eef2f4);--zacht:light-dark(#4b5e6a,#a9b8c2);--lijn:light-dark(#d5dce0,#2f4350);--vlak:light-dark(#f1f3f4,#1a2c38);--rood:#cf2e2e;--nacht:#1d3646}
 *{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.6 Montserrat,system-ui,sans-serif;overflow-x:clip}
@@ -70,7 +68,7 @@ footer{background:var(--nacht);color:#fff;font-size:15px;display:grid;grid-templ
 .atelier{max-height:calc(100% - 100px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#6d8492 transparent}.titel{display:grid;gap:8px}.titel[hidden]{display:none}.titel input,.titel select{width:100%;min-width:0;height:44px;padding:0 12px;border:0;border-radius:10px;box-sizing:border-box;background:#fdfcf8;color:#182c39}.titel select{font:600 15px Montserrat,system-ui,sans-serif;background:#2d4a5c;color:#fff}@media(max-width:800px){.titel{grid-template-columns:1.6fr 1fr}.atelier{max-height:calc(100% - 144px)}}
 .atelier{padding-bottom:0}.uitvoer{position:sticky;bottom:0;padding:6px 0 12px;background:#182c39}.titel{scroll-margin-bottom:70px}
 .kader{position:absolute;box-sizing:border-box;box-shadow:0 0 0 9999px #22394ab8;pointer-events:none}.kader canvas{position:static!important;display:block;width:100%;height:100%}.kader canvas[hidden]{display:none}.rendert .kader{display:none}.kader[hidden]{display:none}.papier{grid-template-columns:1.7fr 1fr!important}.titel select:disabled{opacity:.45}.proef{position:absolute!important;inset:16px 16px 88px!important;width:calc(100% - 32px);height:calc(100% - 104px);object-fit:contain;filter:drop-shadow(0 4px 18px #0f1b2366)}.rendert{background:#8fa0ab!important}.rendert>canvas:not(.proef),.rendert .beeldmerk{visibility:hidden}.plaat button:disabled{opacity:.5}
-@media(min-width:801px){.titel:not(.papier){grid-template-columns:1.5fr 1fr}}
+@media(min-width:801px){.titel:not(.papier){grid-template-columns:1fr}}
 .uitvoer label{white-space:nowrap;gap:8px}@media(min-width:801px){.uitvoer label{font-size:13px}}
 @media(max-width:800px){.atelier{max-height:44%}}
 @media(max-width:600px){.plaat.klaar{flex-wrap:wrap;justify-content:center;padding:10px 6px 6px;width:calc(100% - 24px)}.plaat.klaar span[role]{flex:1 0 100%;text-align:center}.proef{inset:16px 16px 116px!important;height:calc(100% - 132px)}}
