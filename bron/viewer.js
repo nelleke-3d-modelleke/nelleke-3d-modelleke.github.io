@@ -9,9 +9,9 @@ import {maakRender} from './licht.js';
 const P=([x,y,z])=>new T.Vector3(x,z,-y);          // model: z omhoog; three: y omhoog
 function vlak(g){ const s=new T.Shape().absarc(0,0,900,0,Math.PI*2); if(g){const [a,b,c,d]=g; s.holes.push(new T.Path().moveTo(a,c).lineTo(a,d).lineTo(b,d).lineTo(b,c).closePath())} return new T.ShapeGeometry(s,64) }
 export async function start(el,o,meld){
-  const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); R.setPixelRatio(Math.min(devicePixelRatio,2)); R.shadowMap.enabled=true; R.shadowMap.type=T.PCFShadowMap; R.shadowMap.autoUpdate=false; R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.0;
+  const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); R.setPixelRatio(Math.min(devicePixelRatio,2)); R.shadowMap.enabled=true; R.shadowMap.type=T.PCFShadowMap; R.shadowMap.autoUpdate=false; R.toneMapping=T.CustomToneMapping; R.toneMappingExposure=1.42;
   const S=new T.Scene();
-  const cam=new T.PerspectiveCamera(50,1,.1,1500), rad=Math.PI/180; let vuil=2, weg=false;
+  const cam=new T.PerspectiveCamera(50,1,.1,1500), rad=Math.PI/180; let vuil=2, weg=false, rust=null, stil=0, traag=0, rustT=0; const wek=()=>{ stil=0; if(rust){rust.x.weg(); rust=null} }; const mobiel=matchMedia('(pointer:coarse)').matches;
   // laden, met echte voortgang
   const r=await fetch(o.glb); if(!r.ok) throw Error('Model niet gevonden ('+r.status+')');
   const lees=r.body.getReader(), st=[]; let n=0; for(;;){const {done,value}=await lees.read(); if(done)break; st.push(value); n+=value.length; meld(Math.min(1,n/o.bytes))}
@@ -25,10 +25,10 @@ export async function start(el,o,meld){
   const hemi=new T.HemisphereLight(0xdcebf7,0xa89d8e,2.1), zon=new T.DirectionalLight(0xfff1dc,3.4); S.add(hemi);
   zon.target.position.copy(mid); zon.castShadow=true;
   const sc=zon.shadow.camera, q=straal*1.15; Object.assign(sc,{left:-q,right:q,top:q,bottom:-q,near:straal,far:straal*5}); zon.shadow.mapSize.setScalar(Math.min(4096,R.capabilities.maxTextureSize)); zon.shadow.bias=-.0004; zon.shadow.normalBias=.06; S.add(zon,zon.target);
-  const grond=new T.Mesh(vlak(o.gat),new T.MeshStandardMaterial({color:o.grondkleur||0xb9b1a5,roughness:1})); grond.rotation.x=-Math.PI/2; grond.position.y=o.grond; grond.receiveShadow=true; S.add(grond);
+  const grond=new T.Mesh(vlak(o.gat),new T.MeshStandardMaterial({name:'straat',color:o.grondkleur||0xb9b1a5,roughness:1})); grond.rotation.x=-Math.PI/2; grond.position.y=o.grond; grond.receiveShadow=true; S.add(grond);
   // begintijd: het uur waarop de echte zon het dichtst bij de zon van de beelden staat
   const draai=o.draai||0; let begin=14, best=9; for(let u=9;u<=18.5;u+=.25){const d=Math.abs(Math.sin((zonnestand(u)[0]+(draai-o.zon[0])*rad)/2)); if(d<best){best=d;begin=u}}
-  const W=maakWeer({S,zon,hemi,mid,straal,draai,grond}); W.zet({uur:begin}); let stijl=0, kam=cam, bijPlat=null; const tekenaar=maakStijl({R,S,verberg:W.verberg,omgeving:[grond,...groep.O],grondY:o.grond}), teken=()=>{if(kam!==cam)W.hoog(kam.top/kam.zoom); stijl?tekenaar.toon(kam,stijl,blad):R.render(S,kam)}; let blad=null; let maakt=null, speelt=0, meldTijd=null;
+  const W=maakWeer({S,zon,hemi,mid,straal,draai,grond}); W.zet({uur:begin}); W.foto.uGy.value=o.grond; let stijl=0, kam=cam, bijPlat=null; const F=W.foto, tekenaar=maakStijl({R,S,verberg:W.verberg,omgeving:[grond,...groep.O],grondY:o.grond}), teken=()=>{if(kam!==cam)W.hoog(kam.top/kam.zoom); stijl?tekenaar.toon(kam,stijl,blad):R.render(S,kam)}; let blad=null; let maakt=null, speelt=0, meldTijd=null;
   el.prepend(R.domElement); R.domElement.tabIndex=0; R.domElement.setAttribute('aria-label','3D-model, draai met slepen of pijltjestoetsen');
   const C=new OrbitControls(cam,R.domElement); C.enableDamping=true; C.dampingFactor=.09; C.maxDistance=straal*6; C.minDistance=.6; C.maxPolarAngle=Math.PI-.02; C.zoomToCursor=true;
   // omlaag draaien stopt vlak boven de grond, ook als het standpunt omhoog kijkt
@@ -48,7 +48,7 @@ export async function start(el,o,meld){
   let vlieg=false, yaw=0, pitch=0, reis=null; const stuur={x:0,y:0}; const druk=new Set(), v=new T.Vector3(), E=new T.Euler(0,0,0,'YXZ');
   const fov=()=>{const w=el.clientWidth,h=el.clientHeight; if(!w||!h)return; R.setSize(w,h); cam.aspect=w/h; cam.updateProjectionMatrix(); past(); passe(); vuil=2};
   // blad: het beeld C (deel van het scherm) verkleind tonen op plek P
-  const passe=()=>{const w=el.clientWidth,h=el.clientHeight; if(!w||!h)return; for(const c of [cam,plat]) if(blad){const {C:c0,P:p,k}=blad; c.setViewOffset(w,h,(c0.x-p.x*k)*w,(c0.y-p.y*k)*h,w*k,h*k)} else if(c.view&&c.view.enabled)c.clearViewOffset()};
+  const passe=()=>{wek(); const w=el.clientWidth,h=el.clientHeight; if(!w||!h)return; for(const c of [cam,plat]) if(blad){const {C:c0,P:p,k}=blad; c.setViewOffset(w,h,(c0.x-p.x*k)*w,(c0.y-p.y*k)*h,w*k,h*k)} else if(c.view&&c.view.enabled)c.clearViewOffset()};
   const richt=()=>{E.setFromQuaternion(cam.quaternion); yaw=E.y; pitch=E.x};
   const ga=(pos,doel,hoek,direct)=>{aanzicht(''); bijPlat&&bijPlat('');const a=cam.position.clone(), b=C.target.clone(), f=cam.fov, p=P(pos), d=P(doel), stil=matchMedia('(prefers-reduced-motion:reduce)').matches; const zet=t=>{cam.position.lerpVectors(a,p,t); if(!direct&&t<1)cam.position.y+=Math.sin(Math.PI*t)*Math.min(12,a.distanceTo(p)*.12); C.target.lerpVectors(b,d,t); cam.fov=f+(hoek-f)*t; cam.updateProjectionMatrix(); cam.lookAt(C.target); richt()};
     if(direct||stil){zet(1);C.update();vuil=2}else reis={t:0,zet}};
@@ -61,9 +61,14 @@ export async function start(el,o,meld){
   for(const t of['pointerup','pointercancel'])cv.addEventListener(t,()=>vast=null); cv.addEventListener('wheel',e=>{if(vlieg){e.preventDefault(); cam.getWorldDirection(v); cam.position.addScaledVector(v,-Math.sign(e.deltaY)*Math.min(3,Math.abs(e.deltaY)*.02)); vuil=2}},{passive:false});
   C.addEventListener('change',()=>vuil=2); new ResizeObserver(()=>{if(!maakt)fov()}).observe(el); fov();
   let zicht=true; new IntersectionObserver(x=>{zicht=x[x.length-1].isIntersecting; vuil=2}).observe(el);
+  // omgeving in de ruiten: kubusbeeld vanuit het hart van het gebouw, zonder het gebouw zelf
+  const PM=new T.PMREMGenerator(R); let spiegelVuil=true, spiegelT=0, spiegelBeeld=null; const spiegel=nu=>{ if(!spiegelVuil||nu-spiegelT<(speelt?700:0))return; spiegelVuil=false; spiegelT=nu; const uitk=g.children.filter(k=>k.visible&&!groep.O.includes(k)), nat=W.verberg.slice(1).map(k=>[k,k.visible]); uitk.forEach(k=>k.visible=false); nat.forEach(([k])=>k.visible=false); const b=PM.fromScene(S,0,.1,900,{size:mobiel?256:512,position:new T.Vector3(mid.x,o.grond+3.2,mid.z)}); uitk.forEach(k=>k.visible=true); nat.forEach(([k,a])=>k.visible=a); S.environment=b.texture; spiegelBeeld&&spiegelBeeld.dispose(); spiegelBeeld=b; vuil=2 };
+  // staat het beeld stil, dan wordt het vanzelf verfijnd tot fotokwaliteit; bij de eerste beweging stopt dat
+  
   let oud=performance.now(); const snel=new T.Vector3(); R.setAnimationLoop(nu=>{ const dt=Math.min(.05,(nu-oud)/1000); oud=nu; if(!zicht)return;
-    if(maakt){maakt.beeld();return}
-    if(speelt){W.zet({uur:(W.nu.uur+dt*speelt)%24}); R.shadowMap.needsUpdate=true; vuil=2; meldTijd&&meldTijd(W.nu.uur)} if(W.beweegt()){W.tik(dt,R.domElement.height); vuil=2}
+    if(maakt){maakt.beeld();return} if(!stijl)spiegel(nu);
+    if(vuil>0||reis||speelt)wek(); else if(!stijl&&!blad&&traag<3){ stil+=dt; if(rust){ if(!rust.af){ if(nu-rustT>250)traag++; else if(traag)traag-=.2; rustT=nu; rust.af=rust.x.stap() } } else if(stil>.35){ const w=R.domElement.width,h=R.domElement.height; if(kam===plat)W.hoog(plat.top/plat.zoom); rustT=nu; rust={af:false,x:maakRender({R,S,cam:kam,zon,hemi,mid,straal,stijl:0,tekenaar,W:w,H:h,uit:{x:0,y:0,w:1,h:1},n:mobiel?40:128,tegel:1e5,foto:F,grond:grond.material.color,direct:true})} } }
+    if(speelt){wek(); spiegelVuil=true; W.zet({uur:(W.nu.uur+dt*speelt)%24}); R.shadowMap.needsUpdate=true; vuil=2; meldTijd&&meldTijd(W.nu.uur)} if(W.beweegt()){W.tik(dt,R.domElement.height); vuil=2}
     if(kam===plat){ if(vuil>0){teken(); vuil--} return }
     if(reis){reis.t=Math.min(1,reis.t+dt/1.6); const t=reis.t; reis.zet(t*t*(3-2*t)); vuil=2; if(t>=1){reis=null; if(!vlieg)C.update()}}
     else if(vlieg){ const s=(druk.has('snel')?26:8)*Math.max(.7,Math.min(1.6,straal/30)), as=(a,b)=>(druk.has(a)?1:0)-(druk.has(b)?1:0); v.set(as('rechts','links')+stuur.x,0,as('achter','voor')+stuur.y).applyQuaternion(cam.quaternion); v.y+=as('op','neer'); snel.lerp(v.multiplyScalar(s),1-Math.exp(-dt*7));
@@ -72,12 +77,12 @@ export async function start(el,o,meld){
     if(cam.position.y<o.grond+.35){cam.position.y=o.grond+.35; vuil=2}
     if(vuil>0){ const d=cam.position.distanceTo(mid), nab=Math.max(.06,Math.min(2,(d-straal)*.25)); if(Math.abs(nab-cam.near)>.02*cam.near){cam.near=nab; cam.updateProjectionMatrix()} teken(); vuil--; } });
   R.shadowMap.needsUpdate=true; R.compile(S,cam);
-  const zie=(f,aan)=>{groep[f].forEach(k=>k.visible=aan); R.shadowMap.needsUpdate=true; vuil=2};
+  const zie=(f,aan)=>{wek(); spiegelVuil=true; groep[f].forEach(k=>k.visible=aan); R.shadowMap.needsUpdate=true; vuil=2};
   if(groep.C.length)zie('C',false); { const [p,d,h]=o.begin, k=Math.max(1,Math.min(2,1.15*el.clientHeight/el.clientWidth)); S.userData.thuis=[p.map((x,i)=>d[i]+(x-d[i])*k),d,h]; ga(...S.userData.thuis,true) }
   // render: n beelden optellen; per(aantal klaar), klaar()
-  const mobiel=matchMedia('(pointer:coarse)').matches, maxTex=R.capabilities.maxTextureSize, render=({W:bw,H:bh,uit,n},per,klaar)=>{ reis=null; druk.clear(); if(kam===plat)W.hoog(plat.top/plat.zoom); C.enabled=C2.enabled=false; R.domElement.style.pointerEvents='none'; const pr=R.getPixelRatio(); W.tik(0,bh/uit.h); const X=maakRender({R,S,cam:kam,zon,hemi,mid,straal,stijl,tekenaar,W:bw,H:bh,uit,n,tegel:Math.min(maxTex,mobiel?1500:2560)}); let af=false;
+  const maxTex=R.capabilities.maxTextureSize, render=({W:bw,H:bh,uit,n},per,klaar)=>{ wek(); spiegel(1e12); reis=null; druk.clear(); if(kam===plat)W.hoog(plat.top/plat.zoom); C.enabled=C2.enabled=false; R.domElement.style.pointerEvents='none'; const pr=R.getPixelRatio(); W.tik(0,bh/uit.h); const X=maakRender({R,S,cam:kam,zon,hemi,mid,straal,stijl,tekenaar,W:bw,H:bh,uit,n,tegel:Math.min(maxTex,mobiel?1500:2560),foto:F,grond:grond.material.color}); let af=false;
     maakt={beeld(){ if(af)return; af=X.stap(); per(af?1:X.deel); if(af)klaar() }}; return {blad:X.blad,tegels:X.tegels,sluit(){ X.weg(); maakt=null; R.domElement.style.pointerEvents=''; C.enabled=!vlieg&&kam===cam; C2.enabled=kam===plat; R.setPixelRatio(pr); fov() }} };
-  const beeld={blad:b=>{blad=b&&{...b,k:b.C.w/b.P.w}; passe(); vuil=2},scherm:()=>[R.domElement.width,R.domElement.height],maxPunten:mobiel?15e6:64e6,detail:x=>{tekenaar.det.value=x; vuil=2},vol:x=>{tekenaar.vol.value=x?1:0; vuil=2},stijl:n=>{stijl=STIJLEN.indexOf(n); if(!stijl)tekenaar.vrij(); vuil=2},aanzicht:w=>aanzicht(w),bij:f=>bijPlat=f,zijden:zijden.sort((a,b)=>{const c=x=>{const [p,d]=o.begin; return (p[0]-d[0])*Math.sin(x.a*rad)+(p[1]-d[1])*Math.cos(x.a*rad)};return c(b)-c(a)})};
-  const licht={uur:()=>W.nu.uur,weer:()=>W.nu.weer,zet:x=>{W.zet(x); if(W.nu.weer=='regen'||W.nu.weer=='sneeuw')W.tik(.01,R.domElement.height); R.shadowMap.needsUpdate=true; vuil=2},speel:(x,f)=>{speelt=x; meldTijd=f}};
+  const beeld={blad:b=>{blad=b&&{...b,k:b.C.w/b.P.w}; passe(); vuil=2},scherm:()=>[R.domElement.width,R.domElement.height],maxPunten:mobiel?15e6:64e6,detail:x=>{tekenaar.det.value=x; vuil=2},vol:x=>{tekenaar.vol.value=x?1:0; vuil=2},stijl:n=>{wek(); stijl=STIJLEN.indexOf(n); F.uFoto.value=stijl?0:1; W.zet(); if(!stijl)tekenaar.vrij(); vuil=2},aanzicht:w=>aanzicht(w),bij:f=>bijPlat=f,zijden:zijden.sort((a,b)=>{const c=x=>{const [p,d]=o.begin; return (p[0]-d[0])*Math.sin(x.a*rad)+(p[1]-d[1])*Math.cos(x.a*rad)};return c(b)-c(a)})};
+  const licht={uur:()=>W.nu.uur,weer:()=>W.nu.weer,zet:x=>{wek(); spiegelVuil=true; W.zet(x); if(W.nu.weer=='regen'||W.nu.weer=='sneeuw')W.tik(.01,R.domElement.height); R.shadowMap.needsUpdate=true; vuil=2},speel:(x,f)=>{speelt=x; meldTijd=f}};
   return {beeld,render,licht,ga:(...a)=>ga(...a),thuis:()=>ga(...S.userData.thuis),modus,zie,druk,stuur,heeft:f=>groep[f].length>0,info:()=>({plek:[cam.position.x,-cam.position.z,cam.position.y],doel:[C.target.x,-C.target.z,C.target.y],...R.info.render,delen:g.children.length,inst:g.children.filter(k=>k.isInstancedMesh||k.children.some(c=>c.isInstancedMesh)).length}),foto:()=>{teken();return cv.toDataURL('image/jpeg',.9)}};
 }

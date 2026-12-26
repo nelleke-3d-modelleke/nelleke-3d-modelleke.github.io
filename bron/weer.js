@@ -1,13 +1,14 @@
 // Weer en tijd van de dag: echte zonnestand in Bergen op Zoom (1 mei, zomertijd), lucht, wolken, regen, sneeuw, mist, verlichte ramen.
 import * as T from 'three';
+import {fotoU,FOTOKOP,vlakcode,kaats} from './foto.js';
 const rad=Math.PI/180, L=(a,b,t)=>a+(b-a)*t, K=h=>new T.Color(h);
 export function zonnestand(uur){ const br=51.495*rad, dc=15*rad, H=(uur-13.66)*15*rad, h=Math.asin(Math.sin(br)*Math.sin(dc)+Math.cos(br)*Math.cos(dc)*Math.cos(H)); return [Math.atan2(-Math.sin(H)*Math.cos(dc),Math.sin(dc)*Math.cos(br)-Math.cos(dc)*Math.sin(br)*Math.cos(H)),h] }
 // zonshoogte: zenit, horizon, zonkleur, zonsterkte, hemellicht, sterkte
 const STAND=[[-14,0x060b18,0x111b30,0x9db8e8,1.0,0x6f8cc4,.85],[-7,0x101b3a,0x3a4263,0x9db8e8,.6,0x7a92c6,1.1],[-2,0x263b68,0xb5745c,0xff8a4a,0,0xa39dc0,1.6],[2,0x3f5f94,0xeea060,0xff9a50,1.6,0xc4bccb,1.6],[10,0x4a80bb,0xecd2ae,0xffcf98,2.6,0xd3dcea,1.8],[28,0x4384c6,0xc9dcea,0xfff1dc,3.4,0xdcebf7,2.1],[90,0x3c7cc2,0xc9dcea,0xfff4e4,3.5,0xdcebf7,2.1]];
-const WEER={zon:{dek:.28,zon:1,hemel:1,grijs:0,mist:[260,760]},wolken:{dek:.95,zon:.16,hemel:1.08,grijs:.85,mist:[200,650]},mist:{dek:1,zon:.05,hemel:1,grijs:1,mist:[4,95]},regen:{dek:1,zon:.05,hemel:.78,grijs:1,mist:[30,330],nat:1},sneeuw:{dek:1,zon:.1,hemel:.86,grijs:.95,mist:[25,260],sneeuw:1}};
+const WEER={zon:{dek:.50,zon:1,hemel:1,grijs:0,mist:[260,760]},wolken:{dek:.95,zon:.16,hemel:1.08,grijs:.85,mist:[200,650]},mist:{dek:1,zon:.05,hemel:1,grijs:1,mist:[4,95]},regen:{dek:1,zon:.05,hemel:.78,grijs:1,mist:[30,330],nat:1},sneeuw:{dek:1,zon:.1,hemel:.86,grijs:.95,mist:[25,260],sneeuw:1}};
 const RUIS='float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float rs(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}';
 export function maakWeer({S,zon,hemi,mid,straal,draai,grond}){
-  const U={uSneeuw:{value:0},uNat:{value:0},uLicht:{value:0},uKroon:{value:new T.Vector4()},uSpot:{value:[]},uHalo:{value:null},uHv:{value:new T.Vector4()},uHz:{value:0}};
+  const F=fotoU(), U={...F,uSneeuw:{value:0},uNat:{value:0},uLicht:{value:0},uKroon:{value:new T.Vector4()},uSpot:{value:[]},uHalo:{value:null},uHv:{value:new T.Vector4()},uHz:{value:0}};
   // ledlampen (kroon Nedalco): hart en straal van de ring, blauw strijklicht op alles eromheen plus een gloed
   const ld=new T.Box3(), lq=new T.Box3(); S.traverse(o=>{if(o.isMesh&&o.material.name=='led')ld.union(lq.setFromObject(o))}); const led=!ld.isEmpty(); let gloed=null;
   if(led){ const c=ld.getCenter(new T.Vector3()), z=ld.getSize(new T.Vector3()); U.uKroon.value.set(c.x,ld.min.y,c.z,z.x/2); const k=document.createElement('canvas'); k.width=k.height=128; const x=k.getContext('2d'), v=x.createRadialGradient(64,64,0,64,64,64); v.addColorStop(0,'rgba(70,120,255,.75)'); v.addColorStop(.25,'rgba(50,95,255,.3)'); v.addColorStop(1,'rgba(30,60,255,0)'); x.fillStyle=v; x.fillRect(0,0,128,128); gloed=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(k),transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false})); gloed.scale.set(15,17,1); gloed.position.set(c.x,ld.max.y+3,c.z); gloed.visible=false; gloed.renderOrder=15; S.add(gloed) }
@@ -21,10 +22,11 @@ export function maakWeer({S,zon,hemi,mid,straal,draai,grond}){
     U.uHalo.value=new T.CanvasTexture(k); U.uHv.value.set(hb.min.x,hb.min.y,w,h); U.uHz.value=(hb.min.z+hb.max.z)/2 }
   const LAMP=(ns?`if(uLicht>0.)for(int i=0;i<${ns};i++){vec3 sd=vWp-uSpot[i].xyz;float sl=max(length(sd),.05),sr=uSpot[i].w;sd/=sl;totalEmissiveRadiance+=uLicht*smoothstep(.2,.8,sd.y)*(.06+max(dot(nW,-sd),0.))*smoothstep(sr,sr*.35,sl)*(sr>8.?2.1:1.)*diffuseColor.rgb*vec3(1.,.8,.55);}`:''), HALO=n=>halo&&n!='letter'?'if(uLicht>0.&&nW.z>.4&&vWp.z<uHz+.05&&vWp.z>uHz-.3){vec2 hu=(vWp.xy-uHv.xy)/uHv.zw;if(hu.x>0.&&hu.x<1.&&hu.y>0.&&hu.y<1.)totalEmissiveRadiance+=uLicht*texture2D(uHalo,hu).r*5.*diffuseColor.rgb*vec3(1.,.8,.55);}':'';
   // alle materialen: sneeuw op wat naar boven kijkt, natte vlakken, licht achter de ramen
-  const pas=m=>{ if(m.userData.weer||!m.isMeshStandardMaterial)return; m.userData.weer=1; const n=m.name||'', soort=n.startsWith('glas')?1:n=='lamp'?2:n=='led'?3:/^(spotl|ledletter)/.test(n)?4:0; m.customProgramCacheKey=()=>'weer'+soort+(n=='water')+(n=='letter')+(n=='gras')+ns+halo; m.onBeforeCompile=s=>{ Object.assign(s.uniforms,U);
-    s.vertexShader='varying vec3 vWp;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvWp=(modelMatrix*wq).xyz;');
-    s.fragmentShader='varying vec3 vWp; uniform float uSneeuw,uNat,uLicht;uniform vec4 uKroon,uHv;uniform float uHz;uniform sampler2D uHalo;'+(ns?`uniform vec4 uSpot[${ns}];`:'')+'\n'+RUIS+'\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+  const pas=m=>{ if(m.userData.weer||!m.isMeshStandardMaterial)return; m.userData.weer=1; const n=m.name||'', soort=n.startsWith('glas')?1:n=='lamp'?2:n=='led'?3:/^(spotl|ledletter)/.test(n)?4:0; m.customProgramCacheKey=()=>'weer'+n+ns+halo; m.onBeforeCompile=s=>{ Object.assign(s.uniforms,U);
+    s.vertexShader='varying vec3 vWp;varying float vId;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\nvec3 iq=instanceMatrix[3].xyz;vId=fract(sin(dot(iq,vec3(12.9898,78.233,37.719)))*4375.5453);\n#else\nvId=-1.;\n#endif\nvWp=(modelMatrix*wq).xyz;');
+    s.fragmentShader='varying vec3 vWp; uniform float uSneeuw,uNat,uLicht;uniform vec4 uKroon,uHv;uniform float uHz;uniform sampler2D uHalo;'+(ns?`uniform vec4 uSpot[${ns}];`:'')+'\n'+RUIS+'\n'+FOTOKOP+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
       vec3 nW=inverseTransformDirection(normal,viewMatrix);
+      ${vlakcode(n)}
       ${n=='gras'?`{ // gras: grote vlekken, pollen en sprieten; fijne lagen vervagen op afstand
         vec2 gp=vWp.xz; float gw=length(fwidth(gp)), gd=1.-smoothstep(.006,.03,gw), gm=1.-smoothstep(.05,.3,gw), gk=smoothstep(.4,.8,nW.y);
         float ga=rs(vec3(gp*.35,3.)), gb=rs(vec3(gp*2.6,7.)), gc=rs(vec3(gp*19.,1.)), gh=rs(vec3(gp*46.,5.)); vec2 gq=gp+.05*vec2(rs(vec3(gp*5.,2.)),rs(vec3(gp*5.,8.)));
@@ -35,7 +37,7 @@ export function maakWeer({S,zon,hemi,mid,straal,draai,grond}){
       float na=uNat*(.45+.55*smoothstep(.1,.8,nW.y)); diffuseColor.rgb*=1.-.38*na; roughnessFactor=mix(roughnessFactor,.32,na*.8);
       ${led?'if(uLicht>0.){vec2 kd=vWp.xz-uKroon.xz;vec3 kl=vec3(uKroon.x,uKroon.y,uKroon.z)+vec3(kd.x,0.,kd.y)/max(length(kd),.01)*uKroon.w*.8-vWp;float ka=smoothstep(-1.5,.6,-kl.y)/(1.+dot(kl,kl)*.035);totalEmissiveRadiance+=uLicht*ka*(.35+.9*abs(dot(nW,normalize(kl))))*(diffuseColor.rgb*.7+.12)*vec3(.35,.8,4.2);}':''}
       ${['','totalEmissiveRadiance+=uLicht*vec3(1.,.58,.24)*(.12+1.25*smoothstep(.42,.6,rs(vWp*.42+3.)));','totalEmissiveRadiance+=uLicht*vec3(1.,.72,.4)*3.2;','totalEmissiveRadiance+=uLicht*vec3(1.6,3.,9.);','totalEmissiveRadiance+=uLicht*vec3(4.,3.3,2.2);'][soort]}
-      ${LAMP}${HALO(n)}`) }; m.needsUpdate=true };
+      ${LAMP}${HALO(n)}`).replace('#include <lights_fragment_maps>','#include <lights_fragment_maps>\nirradiance*=0.;irradiance+=getAmbientLightIrradiance(ambientLightColor);\n#if NUM_HEMI_LIGHTS>0\nirradiance+=getHemisphereLightIrradiance(hemisphereLights[0],geometryNormal);\n#endif\n'+kaats(n)) }; m.needsUpdate=true };
   S.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(pas)});
   const D={plat:{value:0},hh:{value:1},uZen:{value:K(0)},uHor:{value:K(0)},uZon:{value:new T.Vector3()},uZk:{value:K(0)},uDek:{value:0},uNacht:{value:0},uWk:{value:K(0)},uWs:{value:K(0)}};
   const koepel=new T.Mesh(new T.SphereGeometry(1,48,32),new T.ShaderMaterial({side:T.DoubleSide,depthWrite:false,depthTest:false,uniforms:D,vertexShader:'varying vec3 d;uniform float plat,hh;void main(){if(plat>.5){vec2 q=position.xy*3.;gl_Position=vec4(q,1.,1.);q=(q-projectionMatrix[3].xy)/vec2(projectionMatrix[0][0],projectionMatrix[1][1])/hh;d=transpose(mat3(viewMatrix))*vec3(q.x*.42,q.y*.42+.3,-1.);return;}d=position;vec4 p=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.);gl_Position=p.xyww;}',
@@ -43,7 +45,7 @@ export function maakWeer({S,zon,hemi,mid,straal,draai,grond}){
     void main(){vec3 v=normalize(d);float h=max(v.y,0.);vec3 c=mix(uHor,uZen,pow(h,.55));float z=max(dot(v,uZon),0.);
     if(v.y>0.){vec3 q=floor(v*210.);float st=step(.9975,hs(q))*smoothstep(.48,.1,length(fract(v*210.)-.5));c+=uNacht*st*smoothstep(0.,.25,v.y)*1.1;}
     c+=uZk*(pow(z,900.)*3.*step(.0,v.y)+pow(z,24.)*.22+pow(z,5.)*.08)*(1.-uDek*.95);
-    vec2 w=v.xz/(h+.16);float f=fb(vec3(w*1.5,1.7));float k=smoothstep(.78-.62*uDek,1.02-.55*uDek,f)*smoothstep(.0,.16,v.y);
+    vec2 w=v.xz/(h+.16)*vec2(.8,1.25);w+=.55*vec2(fb(vec3(w*.9,4.))-.5,fb(vec3(w*.9,9.))-.5);float f=fb(vec3(w*1.5,1.7));f+=.10*(fb(vec3(w*vec2(9.,5.),3.))-.5);float k=smoothstep(.78-.62*uDek,1.02-.55*uDek,f)*smoothstep(.0,.16,v.y);
     c=mix(c,mix(uWs,uWk,smoothstep(.25,.75,fb(vec3(w*1.5+uZon.xz*.12,1.7)))),k*.92);
     gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
@@ -58,12 +60,12 @@ export function maakWeer({S,zon,hemi,mid,straal,draai,grond}){
   const nu={uur:14,weer:'zon'}, A=new T.Color(), C2=new T.Color(), stil=matchMedia('(prefers-reduced-motion:reduce)').matches;
   function zet(o={}){ Object.assign(nu,o); const w=WEER[nu.weer], [az,h]=zonnestand(nu.uur), hg=h/rad; let i=0; while(i<STAND.length-2&&hg>STAND[i+1][0])i++; const a=STAND[i], b=STAND[i+1], t=Math.max(0,Math.min(1,(hg-a[0])/(b[0]-a[0]))), kl=j=>K(a[j]).lerp(C2.set(b[j]),t);
     const nacht=Math.max(0,Math.min(1,(-hg-1)/8)), maan=hg<-2, la=(maan?(200*rad):az)+draai*rad, lh=maan?38*rad:Math.max(h,1.5*rad), r=new T.Vector3(Math.sin(la)*Math.cos(lh),Math.sin(lh),-Math.cos(la)*Math.cos(lh));
-    zon.position.copy(mid).addScaledVector(r,straal*3); zon.color.copy(kl(3)); zon.intensity=L(a[4],b[4],t)*w.zon;
-    hemi.color.copy(kl(5)); hemi.intensity=L(a[6],b[6],t)*w.hemel; hemi.groundColor.set(0xa89d8e).lerp(A.set(nu.weer=='sneeuw'?0xc4ccd6:0xe8bb94),nu.weer=='sneeuw'?.7:nacht); if(nacht)hemi.groundColor.multiplyScalar(1+.35*nacht);
+    zon.position.copy(mid).addScaledVector(r,straal*3); zon.color.copy(kl(3)); zon.intensity=L(a[4],b[4],t)*w.zon*(F.uFoto.value?1.32:1);
+    hemi.color.copy(kl(5)); hemi.intensity=L(a[6],b[6],t)*w.hemel*(F.uFoto.value?1-.42*w.zon:1); hemi.groundColor.set(0xa89d8e).lerp(A.set(nu.weer=='sneeuw'?0xc4ccd6:0xe8bb94),nu.weer=='sneeuw'?.7:nacht); if(nacht)hemi.groundColor.multiplyScalar(1+.35*nacht);
     const zen=kl(1), hor=kl(2), lum=c=>.3*c.r+.59*c.g+.11*c.b, gr=(c,k)=>c.lerp(A.setRGB(1,1.03,1.08).multiplyScalar(lum(c)*(nu.weer=='regen'?.8:1.05)),k); gr(hor,w.grijs); gr(zen,w.grijs); if(w.grijs)zen.lerp(hor,.55*w.grijs);
-    const helder=L(1.35,.9,nacht); D.uZen.value.copy(zen).multiplyScalar(helder); D.uHor.value.copy(hor).multiplyScalar(helder); D.uZon.value.copy(r); D.uZk.value.copy(zon.color).multiplyScalar(maan?.35:hg<-1?.2:1); D.uDek.value=w.dek; D.uNacht.value=nacht*(1-w.grijs);
+    if(F.uFoto.value&&!w.grijs)zen.multiplyScalar(.62); const helder=L(1.35,.9,nacht)*(F.uFoto.value?.72:1); D.uZen.value.copy(zen).multiplyScalar(helder); D.uHor.value.copy(hor).multiplyScalar(helder); D.uZon.value.copy(r); D.uZk.value.copy(zon.color).multiplyScalar(maan?.35:hg<-1?.2:1); D.uDek.value=w.dek; D.uNacht.value=nacht*(1-w.grijs);
     D.uWk.value.copy(hor).lerp(A.set(0xffffff),.55*(1-nacht)*(1-w.grijs)).multiplyScalar(w.grijs?1.12*helder:1.3*helder); D.uWs.value.copy(zen).lerp(hor,.6).multiplyScalar(w.grijs?.86*helder:helder);
     S.fog.color.copy(D.uHor.value); S.fog.near=w.mist[0]; S.fog.far=w.mist[1]; U.uSneeuw.value=w.sneeuw||0; U.uNat.value=w.nat||0; U.uLicht.value=Math.max(Math.max(0,Math.min(1,(6-hg)/10)),w.grijs>.9&&nu.weer!='sneeuw'?.25:0);
     if(gloed){gloed.visible=U.uLicht.value>.02; gloed.material.opacity=Math.min(1,U.uLicht.value*1.1)} regen.visible=!!w.nat&&!D.plat.value; vlok.visible=!!w.sneeuw&&!D.plat.value; pU.uK.value.copy(D.uHor.value).lerp(A.set(0xffffff),w.sneeuw?.75:.45).multiplyScalar(L(1.1,.55,nacht)); zon.castShadow=zon.intensity>.02; }
-  return {nu,zet,hoog:x=>{D.hh.value=x},verberg:[koepel,regen,vlok,...(gloed?[gloed]:[])],plat:a=>{D.plat.value=a?1:0;zet()},beweegt:()=>!stil&&(regen.visible||vlok.visible),tik:(dt,px)=>{pU.uT.value+=dt; pU.uPx.value=px}};
+  return {nu,zet,foto:F,hoog:x=>{D.hh.value=x},verberg:[koepel,regen,vlok,...(gloed?[gloed]:[])],plat:a=>{D.plat.value=a?1:0;zet()},beweegt:()=>!stil&&(regen.visible||vlok.visible),tik:(dt,px)=>{pU.uT.value+=dt; pU.uPx.value=px}};
 }
