@@ -13,7 +13,7 @@ float vk(vec3 p){return rs(p)*.52+rs(p*2.3+7.)*.3+rs(p*5.1+3.)*.18;}
 // tegelpatroon in wereldmaten: x = voeg, y = toeval per steen
 vec2 steen(vec2 p,vec2 m,float v){float r=floor(p.y/m.y);p.x+=mod(r,2.)*.5*m.x;vec2 c=floor(p/m),f=p-c*m;vec2 d=min(f,m-f);return vec2(1.-smoothstep(v*.6,v*1.4,min(d.x,d.y)),hs(vec3(c,3.)));}
 `;
-const PLEIS=/^(stuc|gwit|gbeige|gcreme|roomwit|cement|pleister|zandsteen|zandgrijs|hardsteen|hardbruin|zuilsteen|grijssteen|lijst|plint|beeldsteen|steendonker|trede|beton|granito|kunststeen|kademuur|voeg|bakvoeg|loodwit|mwit|creme|blind|tuinsteen|terras)/, BAK=/^(k?bak\d|bbak|rbak|bak(steen|r\d)|steen\d|kerk|borst|schoor|zijb?\d|voor\d|muur\d|villa|pijler\d|strek|boogbak|tuin\d|witb|rood\d|geel\d|bruin\d|grijs\d|hout\d|bandsteen)/, DAK=/^(lei\d|leidonker|panr?\d?$)/, ZINK=/^(zink|lood$|dakzink|koper|bronsgroen|vilt|dakgrijs)/, STRAAT=/^(klinker|keien|waaier|bestrating|klinkgrijs|grond|kei$)/, TEGEL=/^(tegel|trottoir)/, ZAND=/^(halfverharding|aarde|grind|ballast|gzand)/, VERF=/^(wit$|deur|raam|luik|roede|poort|bruin$|hout|eiken|bakhout|donker$|zwart|ijzer|mgroen|groen$|paal|goot|hek)/;
+const PLEIS=/^(stuc|gwit|gbeige|gcreme|roomwit|cement|pleister|zandsteen|zandgrijs|hardsteen|hardbruin|zuilsteen|grijssteen|lijst|plint|beeldsteen|steendonker|trede|beton|granito|kunststeen|kademuur|voeg|bakvoeg|loodwit|mwit|creme|blind|tuinsteen|terras)/, BAK=/^(k?bak\d|bbak|rbak|bak(steen|r\d)|steen\d|kerk|borst|schoor|zijb?\d|voor\d|muur\d|villa|pijler\d|strek|boogbak|tuin\d|witb|rood\d|geel\d|bruin\d|grijs\d|hout\d|bandsteen)/, DAK=/^(lei\d|leidonker|panr?\d?$)/, ZINK=/^(zink|lood$|dakzink|koper|bronsgroen|vilt|dakgrijs)/, STRAAT=/^(klinker|keien|waaier|bestrating|klinkgrijs|grond|halfverharding|kei$)/, TEGEL=/^(tegel|trottoir)/, ZAND=/^(halfverharding|aarde|grind|ballast|gzand)/, VERF=/^(wit$|deur|raam|luik|roede|poort|bruin$|hout|eiken|bakhout|donker$|zwart|ijzer|mgroen|groen$|paal|goot|hek)/;
 // stukje shader per soort materiaal; p = plek in meters, nW = richting van het vlak, w = grootte van een beeldpunt in meters
 export function vlakcode(n){
   const bult=(k,a,b=.03)=>`{float q=(1.-smoothstep(${b*.3},${b},w));if(q>0.)normal=normalize(normal+(viewMatrix*vec4(vec3(rs(p*${k}.),rs(p*${k}.+9.),rs(p*${k}.+17.))-.5,0.)).xyz*q*${a});}`, tint=(a,b)=>`diffuseColor.rgb*=mix(${a},${b},`;
@@ -39,7 +39,7 @@ export function vlakcode(n){
   else if(ZAND.test(n)) c=`diffuseColor.rgb*=mix(.82,1.14,vk(p*.5))*mix(1.,mix(.7,1.3,rs(p*70.)),1.-smoothstep(.01,.05,w))*mix(.9,1.1,rs(p*9.));${bult(60,.9)}`;
   else if(VERF.test(n)) c=`${tint('.88','1.08')}vk(p*1.3));roughnessFactor=mix(.38,.6,rs(p*3.));${vocht}${bult(20,.05)}`;
   else if(n=='gras') c='diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.78)*.82;';
-  else if(/^(blad|perk|plant|bloem|olijf)/.test(n)) c=`diffuseColor.rgb*=mix(.55,1.45,rs(p*27.));roughnessFactor=.6;`;
+  else if(/^(blad|perk|plant|bloem|olijf|haagblad)/.test(n)) c=`diffuseColor.rgb*=mix(.55,1.45,rs(p*27.));roughnessFactor=.6;`;
   else c=`${tint('.88','1.08')}vk(p*.8));${bult(40,.12)}`;
   return `if(uFoto>.5){vec3 p=vWp;float w=length(fwidth(vWp)),stp=step(.0,vId),wand=1.-smoothstep(.35,.7,abs(nW.y));${n=='omgeving'?'':'if(uGI>.5)w*=.7;'}${c}}`;
 }

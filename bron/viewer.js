@@ -17,10 +17,12 @@ export async function start(el,o,meld){
   const lees=r.body.getReader(), st=[]; let n=0; for(;;){const {done,value}=await lees.read(); if(done)break; st.push(value); n+=value.length; meld(Math.min(1,n/o.bytes))}
   const data=await new Blob(st).arrayBuffer(); meld(1); await new Promise(f=>setTimeout(f,30));
   const L=new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const g=(await L.parseAsync(data,'')).scene; g.rotation.x=-Math.PI/2; S.add(g); g.updateMatrixWorld(true);
-  const groep={O:[],B:[],C:[],M:[]}, doos=new T.Box3();
+  const groep={O:[],B:[],C:[],M:[],W:[]}, doos=new T.Box3();
   // namen: '<fase>|<onderdeel>'; three past leestekens aan, dus fase uit de associatie met de knoop
   for(const k of g.children){ const f=(k.userData.name||k.name)[0], fase=(k.userData.name||'')[1]=='|'?f:''; if(groep[fase])groep[fase].push(k);
     k.traverse(m=>{ if(!m.isMesh)return; m.receiveShadow=true; m.castShadow=true; m.frustumCulled=!m.isInstancedMesh }); }
+  // wieken: alles met fase W draait om de molenas (punt en richting in modelcoordinaten)
+  let toer=0, doelToer=0, molenas=null; if(o.wiek&&groep.W.length){ const p=new T.Vector3(...o.wiek[0]), in_=new T.Group(); molenas=new T.Group(); molenas.position.copy(p); in_.position.copy(p).negate(); molenas.add(in_); molenas.userData={hoek:0,as:new T.Vector3(...o.wiek[1]).normalize()}; for(const k of groep.W)in_.add(k); g.add(molenas); g.updateMatrixWorld(true) }
   const mid=P(o.midden), straal=o.straal;
   const hemi=new T.HemisphereLight(0xdcebf7,0xa89d8e,2.1), zon=new T.DirectionalLight(0xfff1dc,3.4); S.add(hemi);
   zon.target.position.copy(mid); zon.castShadow=true;
@@ -72,6 +74,7 @@ export async function start(el,o,meld){
   let oud=performance.now(); const snel=new T.Vector3(); R.setAnimationLoop(nu=>{ const dt=Math.min(.05,(nu-oud)/1000); oud=nu; if(!zicht)return;
     if(maakt){maakt.beeld();return} if(!stijl)spiegel(nu);
     if(vuil>0||reis||speelt)wek(); else if(!stijl&&!blad&&traag<3){ stil+=dt; if(rust){ if(!rust.af){ if(nu-rustT>250)traag++; else if(traag)traag-=.2; rustT=nu; rust.af=rust.x.stap() } } else if(stil>.35){ const w=R.domElement.width,h=R.domElement.height; if(kam===plat)W.hoog(plat.top/plat.zoom); rustT=nu; rust={af:false,x:maakRender({R,S,cam:kam,zon,hemi,mid,straal,stijl:0,tekenaar,W:w,H:h,uit:{x:0,y:0,w:1,h:1},n:mobiel?40:128,tegel:1e5,foto:F,grond:grond.material.color,direct:true})} } }
+    if(toer||doelToer){ toer+=Math.sign(doelToer-toer)*Math.min(Math.abs(doelToer-toer),dt*.35); molenas.userData.hoek+=toer*dt; molenas.quaternion.setFromAxisAngle(molenas.userData.as,molenas.userData.hoek); wek(); R.shadowMap.needsUpdate=true; vuil=2 }
     if(open!=doelOpen){ wek(); open=doelOpen>open?Math.min(1,open+dt/1.5):Math.max(0,open-dt/1.5); vouw() }
     if(speelt){wek(); spiegelVuil=true; W.zet({uur:(W.nu.uur+dt*speelt)%24}); R.shadowMap.needsUpdate=true; vuil=2; meldTijd&&meldTijd(W.nu.uur)} if(W.beweegt()){W.tik(dt,R.domElement.height); vuil=2}
     if(kam===plat){ if(vuil>0){teken(); vuil--} return }
@@ -89,5 +92,5 @@ export async function start(el,o,meld){
     maakt={beeld(){ if(af)return; af=X.stap(); per(af?1:X.deel); if(af)klaar() }}; return {blad:X.blad,tegels:X.tegels,sluit(){ X.weg(); maakt=null; R.domElement.style.pointerEvents=''; C.enabled=!vlieg&&kam===cam; C2.enabled=kam===plat; R.setPixelRatio(pr); fov() }} };
   const beeld={blad:b=>{blad=b&&{...b,k:b.C.w/b.P.w}; passe(); vuil=2},scherm:()=>[R.domElement.width,R.domElement.height],maxPunten:mobiel?15e6:64e6,detail:x=>{tekenaar.det.value=x; vuil=2},vol:x=>{tekenaar.vol.value=x?1:0; vuil=2},stijl:n=>{wek(); stijl=STIJLEN.indexOf(n); F.uFoto.value=stijl?0:1; W.zet(); if(!stijl)tekenaar.vrij(); vuil=2},aanzicht:w=>aanzicht(w),bij:f=>bijPlat=f,zijden:zijden.sort((a,b)=>{const c=x=>{const [p,d]=o.begin; return (p[0]-d[0])*Math.sin(x.a*rad)+(p[1]-d[1])*Math.cos(x.a*rad)};return c(b)-c(a)})};
   const licht={uur:()=>W.nu.uur,weer:()=>W.nu.weer,zet:x=>{wek(); spiegelVuil=true; W.zet(x); if(W.nu.weer=='regen'||W.nu.weer=='sneeuw')W.tik(.01,R.domElement.height); R.shadowMap.needsUpdate=true; vuil=2},speel:(x,f)=>{speelt=x; meldTijd=f}};
-  return {beeld,render,licht,markies:a=>{doelOpen=a?1:0; if(matchMedia('(prefers-reduced-motion:reduce)').matches){wek();open=doelOpen;vouw()}},ga:(...a)=>ga(...a),thuis:()=>ga(...S.userData.thuis),modus,zie,druk,stuur,heeft:f=>groep[f].length>0,info:()=>({plek:[cam.position.x,-cam.position.z,cam.position.y],doel:[C.target.x,-C.target.z,C.target.y],...R.info.render,delen:g.children.length,inst:g.children.filter(k=>k.isInstancedMesh||k.children.some(c=>c.isInstancedMesh)).length}),foto:()=>{teken();return cv.toDataURL('image/jpeg',.9)}};
+  return {beeld,render,licht,wieken:a=>{doelToer=a?1.15:0},markies:a=>{doelOpen=a?1:0; if(matchMedia('(prefers-reduced-motion:reduce)').matches){wek();open=doelOpen;vouw()}},ga:(...a)=>ga(...a),thuis:()=>ga(...S.userData.thuis),modus,zie,druk,stuur,heeft:f=>groep[f].length>0,info:()=>({plek:[cam.position.x,-cam.position.z,cam.position.y],doel:[C.target.x,-C.target.z,C.target.y],...R.info.render,delen:g.children.length,inst:g.children.filter(k=>k.isInstancedMesh||k.children.some(c=>c.isInstancedMesh)).length}),foto:()=>{teken();return cv.toDataURL('image/jpeg',.9)}};
 }
