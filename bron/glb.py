@@ -7,7 +7,8 @@ for i,m in enumerate(json.loads(str(Z['meta']))):
     v,f,M=Z['v%d'%i],Z['f%d'%i],Z['m%d'%i]
     if not len(f): continue
     v,inv=np.unique(np.round(v,1),axis=0,return_inverse=True); f=inv.reshape(-1)[f]; f=f[(f[:,0]!=f[:,1])&(f[:,1]!=f[:,2])&(f[:,0]!=f[:,2])]
-    fase=m[2][0] if len(m)>2 and m[2][0] in 'BC' else ''
+    s_=np.sort(f,1); u_,e_=np.unique(s_,axis=0,return_index=True); f=f[np.sort(e_)]   # voor- en achterkant apart getekend: een ervan is genoeg, anders vallen dunne doeken weg bij het vereenvoudigen
+    fase='M' if m[0].startswith('Markies') else m[2][0] if len(m)>2 and m[2][0] in 'BC' else ''
     D.append(dict(naam=m[0],kleur=m[1],fase=fase,v=zet((v/1000).astype('<f4')),nv=len(v),f=zet(f.astype('<u4')),nf=len(f),m=(M*np.array([[1,1,1,.001]]*4)).tolist()))
 q=R+'scripts/lokaal/buurt.npz'
 if os.path.exists(q):

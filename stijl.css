@@ -65,3 +65,5 @@ footer{background:var(--nacht);color:#fff;font-size:15px;display:grid;grid-templ
 .uitvoer label{white-space:nowrap;gap:8px}@media(min-width:801px){.uitvoer label{font-size:13px}}
 @media(max-width:800px){.atelier{max-height:44%}}
 @media(max-width:600px){.plaat.klaar{flex-wrap:wrap;justify-content:center;padding:10px 6px 6px;width:calc(100% - 24px)}.plaat.klaar span[role]{flex:1 0 100%;text-align:center}.proef{inset:16px 16px 116px!important;height:calc(100% - 132px)}}
+
+.balk .markies[aria-pressed=false],.balk .markies[aria-pressed=false] *{opacity:1;color:#fff}

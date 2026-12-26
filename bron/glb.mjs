@@ -20,10 +20,10 @@ function trs(m){ // null als het geen zuivere draaiing + verplaatsing is
   const l=Math.hypot(...q); return {t:[m[0][3],m[1][3],m[2][3]],q:q.map(x=>x/l)}}
 for(const d of J.delen){
   let v=new Float32Array(ab,d.v,d.nv*3), f=new Uint32Array(ab,d.f,d.nf*3); t0+=d.nf*d.m.length;
-  if(d.nf>40&&d.fase!='O'&&!d.kleur.startsWith('tableau')){ let e=.006; for(;;){ const r=S.simplify(f,v,3,0,e,['ErrorAbsolute'])[0]; if(r.length>=3) f=r; if(f.length/3*d.m.length<60000||e>=.012) break; e*=1.42 } }
+  if(d.nf>40&&d.fase!='O'&&d.fase!='M'&&!d.kleur.startsWith('tableau')){ let e=.006; for(;;){ const r=S.simplify(f,v,3,0,e,['ErrorAbsolute'])[0]; if(r.length>=3) f=r; if(f.length/3*d.m.length<60000||e>=.012) break; e*=1.42 } }
   if(!f.length) continue;
   { const n=new Int32Array(v.length/3).fill(-1), w=[]; f=f.map(i=>{ if(n[i]<0){n[i]=w.length/3; w.push(v[3*i],v[3*i+1],v[3*i+2])} return n[i]}); v=new Float32Array(w) }
-  t1+=f.length/3*d.m.length; const T=d.m.map(trs), herhaal=d.m.length>=4&&f.length/3*d.m.length>3000&&T.every(Boolean);
+  t1+=f.length/3*d.m.length; const T=d.m.map(trs), herhaal=(d.fase=='M'||d.m.length>=4&&f.length/3*d.m.length>3000)&&T.every(Boolean);
   if(herhaal){ const P=new Float32Array(T.flatMap(x=>x.t)), Q=new Float32Array(T.flatMap(x=>x.q));
     sc.addChild(doc.createNode(d.fase+'|'+d.naam).setMesh(mesh(d.naam,v,f,d.kleur)).setExtension('EXT_mesh_gpu_instancing',inst.createInstancedMesh().setAttribute('TRANSLATION',doc.createAccessor().setType('VEC3').setArray(P).setBuffer(buf)).setAttribute('ROTATION',doc.createAccessor().setType('VEC4').setArray(Q).setBuffer(buf)))) }
   else { const g=groep[d.fase+'|'+d.kleur]??={v:[],f:[],n:0,k:d.kleur};
