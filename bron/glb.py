@@ -1,6 +1,6 @@
 """glb.py <repomap> <scene> <uit>   zet renders/<scene>.npz van een model klaar voor glb.mjs (ruwe driehoeken, plaatsingen, kleuren, buurpanden)."""
 import json,os,re,sys,numpy as np
-GLAD=re.compile(r'Kikker|Draak|Hondenkop|Kop op|Bloemknoppen|Toren - (rozet|middenbuis)|Kroon - lelies|Straal|Water over|Kom -|Gazon|Kap - dakleer|Wiek - Zeil|Vlag|Belt -')   # vloeiende vormen: krijgen zachte normalen
+GLAD=re.compile(r'Kikker|Draak|Hondenkop|Kop op|Bloemknoppen|Toren - (rozet|middenbuis)|Kroon - lelies|Straal|Wateropp|Spetters|Water over|Kom -|Gazon|Kap - dakleer|Wiek - Zeil|Vlag|Belt -')   # vloeiende vormen: krijgen zachte normalen
 R,sc,uit=sys.argv[1].rstrip('/')+'/',sys.argv[2],sys.argv[3]; Z=np.load(R+'renders/%s.npz'%sc); K=json.load(open(R+'scripts/kleuren.json')); D=[]; b=open(uit+'.bin','wb'); p=0
 def zet(a):
     global p; b.write(a.tobytes()); q=p; p+=a.nbytes; return q

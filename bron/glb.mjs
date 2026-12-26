@@ -9,7 +9,7 @@ const [,,ruw,uit,fijn]=process.argv, FIJN=+fijn||.006, J=JSON.parse(fs.readFileS
 const doc=new Document(), buf=doc.createBuffer(), sc=doc.createScene(), inst=doc.createExtension(EXTMeshGPUInstancing), mats={}, groep={}; let t0=0,t1=0;
 const lin=x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4;
 const mat=k=>mats[k]??=(()=>{const c=k=='omgeving'?[.80,.79,.77]:(J.kleuren[k]||[.6,.6,.6]), glas=k.startsWith('glas'), metaal={goud:.9,brons:.6}[k]||0;
-  return doc.createMaterial(k).setBaseColorFactor([...c.slice(0,3).map(lin),1]).setRoughnessFactor(glas?.12:k=='water'?.08:metaal?.3:k.startsWith('lood')?.5:.88).setMetallicFactor(metaal).setDoubleSided(true)})();
+  return doc.createMaterial(k).setBaseColorFactor([...c.slice(0,3).map(lin),1]).setRoughnessFactor(glas?.12:/water$/.test(k)?.08:metaal?.3:k.startsWith('lood')?.5:.88).setMetallicFactor(metaal).setDoubleSided(true)})();
 const mesh=(naam,v,f,k,nr)=>doc.createMesh(naam).addPrimitive((nr?doc.createPrimitive().setAttribute('NORMAL',doc.createAccessor().setType('VEC3').setArray(nr).setBuffer(buf)):doc.createPrimitive()).setMaterial(mat(k)).setAttribute('POSITION',doc.createAccessor().setType('VEC3').setArray(v).setBuffer(buf)).setIndices(doc.createAccessor().setType('SCALAR').setArray(f).setBuffer(buf)));
 function zacht(v,f,hoek=48){ // zachte normalen, met een scherpe rand waar vlakken meer dan <hoek> graden knikken
   const n=f.length/3, N=[], bij=Array.from({length:v.length/3},()=>[]), c=Math.cos(hoek*Math.PI/180), uv=[], un=[], uf=new Uint32Array(f.length), al=new Map();

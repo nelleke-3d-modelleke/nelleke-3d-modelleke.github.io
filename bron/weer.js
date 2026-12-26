@@ -33,7 +33,7 @@ export function maakWeer({S,zon,hemi,mid,straal,draai,grond}){
         float gl=1.-smoothstep(.02,.09,gw), ge=rs(vec3(gq*vec2(95.,30.),4.)), gf=rs(vec3(gq.yx*vec2(80.,26.),6.)), gs=max(ge,gf);
         vec3 gn=diffuseColor.rgb*mix(vec3(1.18,1.22,1.05),vec3(1.62,1.46,1.2),.6*ga+.4*gb); gn*=1.+gm*.55*(gc-.5)+gl*.6*(gh-.5); gn*=1.+gd*1.4*(gs-.62); gn+=gd*vec3(.06,.065,.015)*smoothstep(.76,.95,gs);
         diffuseColor.rgb=mix(diffuseColor.rgb,gn,gk); normal=normalize(normal+(viewMatrix*vec4(gm*.35*(gc-.5)+gd*.9*(ge-.5),0.,gm*.35*(gb-.5)+gd*.9*(gf-.5),0.)).xyz*gk); roughnessFactor=.95; }`:''}
-      ${n=='water'?'':'float sn=uSneeuw*smoothstep(.42,.7,nW.y+.22*(rs(vWp*2.3)-.5)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.88,.93),sn); roughnessFactor=mix(roughnessFactor,.95,sn);'}
+      ${/water$/.test(n)?'':'float sn=uSneeuw*smoothstep(.42,.7,nW.y+.22*(rs(vWp*2.3)-.5)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.88,.93),sn); roughnessFactor=mix(roughnessFactor,.95,sn);'}
       float na=uNat*(.45+.55*smoothstep(.1,.8,nW.y)); diffuseColor.rgb*=1.-.38*na; roughnessFactor=mix(roughnessFactor,.32,na*.8);
       ${led?'if(uLicht>0.){vec2 kd=vWp.xz-uKroon.xz;vec3 kl=vec3(uKroon.x,uKroon.y,uKroon.z)+vec3(kd.x,0.,kd.y)/max(length(kd),.01)*uKroon.w*.8-vWp;float ka=smoothstep(-1.5,.6,-kl.y)/(1.+dot(kl,kl)*.035);totalEmissiveRadiance+=uLicht*ka*(.35+.9*abs(dot(nW,normalize(kl))))*(diffuseColor.rgb*.7+.12)*vec3(.35,.8,4.2);}':''}
       ${['','totalEmissiveRadiance+=uLicht*vec3(1.,.58,.24)*(.12+1.25*smoothstep(.42,.6,rs(vWp*.42+3.)));','totalEmissiveRadiance+=uLicht*vec3(1.,.72,.4)*3.2;','totalEmissiveRadiance+=uLicht*vec3(1.6,3.,9.);','totalEmissiveRadiance+=uLicht*vec3(4.,3.3,2.2);'][soort]}

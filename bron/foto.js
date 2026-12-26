@@ -21,6 +21,8 @@ export function vlakcode(n){
   let c='';
   if(n=='glas'||n=='glaslicht') c=`normal=normalize(normal+(viewMatrix*vec4(rs(p*1.7)-.5,rs(p*1.7+5.)-.5,rs(p*1.7+11.)-.5,0.)).xyz*.010);roughnessFactor=.03;`;
   else if(n=='water') c=`{float q=1.-smoothstep(.05,.6,w);normal=normalize(normal+(viewMatrix*vec4(vk(p*vec3(2.,1.,3.))-.5,0.,vk(p*vec3(2.,1.,3.)+20.)-.5,0.)).xyz*.12*q);roughnessFactor=.04;}`;
+  else if(n=='woeligwater') c=`{float q=1.-smoothstep(.03,.3,w);vec3 a=p*vec3(11.,1.,11.);normal=normalize(normal+(viewMatrix*vec4(vk(a)-.5+.5*(vk(a*3.1)-.5),0.,vk(a+20.)-.5+.5*(vk(a*3.1+20.)-.5),0.)).xyz*.5*q);roughnessFactor=.05;}`;
+  else if(n=='schuim'||n=='waterstraal') c=`roughnessFactor=.12;`;
   else if(n=='omgeving') c=`{ // buurpanden: rustige tinten per gevel, pannendaken en vage ramen
     float id=hs(floor(nW*4.+.5)+floor(vec3(dot(vWp,nW)*.5+.25)));float id2=fract(id*37.7);
     if(nW.y>.93)diffuseColor.rgb=vec3(.15,.15,.148)*mix(.7,1.25,id2)*mix(.8,1.15,vk(p*.5));
@@ -44,8 +46,8 @@ export function vlakcode(n){
   return `if(uFoto>.5){vec3 p=vWp;float w=length(fwidth(vWp)),stp=step(.0,vId),wand=1.-smoothstep(.35,.7,abs(nW.y));${n=='omgeving'?'':'if(uGI>.5)w*=.7;'}${c}}`;
 }
 // gekaatst licht en spiegeling; vlak voor het einde van de lichtberekening
-export const kaats=n=>{ const glad=/^(glas|glaslicht|water)$/.test(n); return `if(uFoto>.5){vec3 wn=inverseTransformDirection(normal,viewMatrix);
-  ${glad?'material.specularColor=material.specularColorBlended=vec3('+(n=='water'?'.03':'.10')+');':''}
+export const kaats=n=>{ const glad=/^(glas|glaslicht|water|woeligwater)$/.test(n); return `if(uFoto>.5){vec3 wn=inverseTransformDirection(normal,viewMatrix);
+  ${glad?'material.specularColor=material.specularColorBlended=vec3('+(/water$/.test(n)?'.03':'.10')+');':''}
   if(uGI>.5){vec2 fc=gl_FragCoord.xy;vec2 e=vec2(fract(ig(fc)+uGn*.61803399),fract(ig(fc.yx+vec2(47.3,11.7))+uGn*.75487767));float j=fract(ig(fc+vec2(5.6,81.2))+uGn*.56984029);float af=length(vWp-cameraPosition);vec3 vn=inverseTransformDirection(nonPerturbedNormal,viewMatrix),o=vWp+vn*(.012+af*.0012);
     vec3 r=bol(wn,e);if(dot(r,vn)<0.)r=reflect(r,vn);vec4 g=loop(o,r,j,1.);vec3 li=g.w>.5?g.rgb:r.y<0.?uGg*smoothstep(0.,-.15,r.y):vec3(0.);reflectedLight.indirectDiffuse+=li*material.diffuseContribution;
     ${glad?`vec3 rr=reflect(normalize(vWp-cameraPosition),wn);if(dot(rr,vn)>0.){vec4 h=loop(o,rr,j,0.);if(h.w>.5)radiance=h.rgb;}`:`radiance*=.4*(1.-.7*g.w);`}}
