@@ -6,7 +6,7 @@ const vs='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}'
 // uit = uitsnede van het scherm (delen van 1), W x H = maat van het beeld. Grote beelden gaan in tegels, zodat het geheugen klein blijft.
 // tekenstijlen met een pen: op groot papier blijft de pen (bijna) even dik en komen er meer streken bij, in plaats van dat de tekening wordt opgeblazen
 // un = beeldpunten per eenheid, pm = beeldpunten per mm; op A4 is de eenheid .37 mm en een lijn ongeveer .2 mm. Bij vol detail: een fijne pen van .17 mm
-const pen=(un,stijl,pm,det)=>{ if(!pm||!PEN.includes(STIJLEN[stijl]))return un; const e=un/pm, doel=.37-.07*Math.max(0,Math.min(1,(det-.6)/.4)); return e<=doel?un:Math.max(2.4,pm*Math.pow(e,1-det)*Math.pow(doel,det)) }, PEN=['potlood','inkt','lijnen'];
+const pen=(un,stijl,pm,det)=>{ if(!pm||!PEN.includes(STIJLEN[stijl]))return un; const e=un/pm, doel=(.37-.07*Math.max(0,Math.min(1,(det-.6)/.4)))*({lijnen:2,potloodaquarel:1.7}[STIJLEN[stijl]]||1); return e<=doel?un:Math.max(2.4,pm*Math.pow(e,1-det)*Math.pow(doel,det)) }, PEN=['potlood','inkt','lijnen','potloodaquarel'];
 export function maakRender({R,S,cam,zon,hemi,mid,straal,stijl,tekenaar,W,H,uit,mm,n:N,tegel,foto,grond,direct,strook}){
   const w0=R.domElement.width,h0=R.domElement.height,FW=W/uit.w,FH=H/uit.h,un=pen(Math.min(h0,w0*1.1)/800*FW/w0,stijl,mm&&W/mm,tekenaar&&tekenaar.det.value), los=W<=tegel&&H<=tegel, m=los||!stijl?0:Math.min(Math.floor(tegel/3),Math.ceil((stijl==8?62:18)*un)+8), kw=los?W:tegel-2*m, kh=los?H:tegel-2*m, TW=kw+2*m, TH=kh+2*m, T0=[]; for(let y=0;y<H;y+=kh)for(let x=0;x<W;x+=kw)T0.push([x,y]);
   // met strook() gaat het beeld per rij tegels naar buiten en is blad alleen een klein voorbeeld

@@ -4,6 +4,7 @@ import {Document,NodeIO} from '@gltf-transform/core';
 import {ALL_EXTENSIONS,EXTMeshGPUInstancing} from '@gltf-transform/extensions';
 import {meshopt} from '@gltf-transform/functions';
 import {MeshoptSimplifier as S,MeshoptEncoder} from 'meshoptimizer';
+const OPSCHRIFT=/letter|cijfer|tekst|gedicht|opschrift|jaartal|wijzers|[|](tableau|naam|neon|verfm|zwtm|inktgrijs)/i; // blijft precies: vereenvoudigen maakt kleine letters onleesbaar
 await S.ready; await MeshoptEncoder.ready;
 const [,,ruw,uit,fijn]=process.argv, FIJN=+fijn||.006, J=JSON.parse(fs.readFileSync(ruw+'.json')), B=fs.readFileSync(ruw+'.bin'), ab=B.buffer.slice(B.byteOffset,B.byteOffset+B.length);
 const doc=new Document(), buf=doc.createBuffer(), sc=doc.createScene(), inst=doc.createExtension(EXTMeshGPUInstancing), mats={}, groep={}; let t0=0,t1=0;
@@ -26,7 +27,7 @@ function trs(m){ // null als het geen zuivere draaiing + verplaatsing is
   const l=Math.hypot(...q); return {t:[m[0][3],m[1][3],m[2][3]],q:q.map(x=>x/l)}}
 for(const d of J.delen){
   let v=new Float32Array(ab,d.v,d.nv*3), f=new Uint32Array(ab,d.f,d.nf*3); t0+=d.nf*d.m.length;
-  if(d.nf>40&&d.fase!='O'&&d.fase!='M'&&!d.kleur.startsWith('tableau')){ let e=FIJN; for(;;){ const r=S.simplify(f,v,3,0,e,['ErrorAbsolute'])[0]; if(r.length>=3) f=r; if(f.length/3*d.m.length<60000||e>=FIJN*2) break; e*=1.42 } }
+  if(d.nf>40&&d.fase!='O'&&d.fase!='M'&&!OPSCHRIFT.test(d.naam+'|'+d.kleur)){ let e=FIJN; for(;;){ const r=S.simplify(f,v,3,0,e,['ErrorAbsolute'])[0]; if(r.length>=3) f=r; if(f.length/3*d.m.length<60000||e>=FIJN*2) break; e*=1.42 } }
   if(!f.length) continue;
   let kl=null; { const c=d.c===undefined?null:new Float32Array(ab,d.c,d.nv*3), n=new Int32Array(v.length/3).fill(-1), w=[], u=[]; f=f.map(i=>{ if(n[i]<0){n[i]=w.length/3; w.push(v[3*i],v[3*i+1],v[3*i+2]); if(c)for(let j=0;j<3;j++)u.push((c[3*i+j]/65535)**2)} return n[i]}); v=new Float32Array(w); if(c)kl=u }
   let nr=null; if(d.glad){ let bij; [v,f,nr,bij]=zacht(v,f); if(kl)kl=Float32Array.from(bij.flatMap(i=>[kl[3*i],kl[3*i+1],kl[3*i+2]])) }
