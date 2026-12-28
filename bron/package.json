@@ -13,6 +13,6 @@
   "esbuild": "^0.28.2"
  },
  "scripts": {
-  "bundel": "esbuild viewer.js druk.js --bundle --minify --format=esm --legal-comments=linked --outdir=../lib"
+  "bundel": "esbuild viewer.js druk.js jpeg.js --bundle --minify --format=esm --legal-comments=linked --outdir=../lib"
  }
 }
