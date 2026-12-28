@@ -1,10 +1,14 @@
 // Render in de browser: telt honderden beelden op, elk met een andere plek op de zon en de hemel. Zo ontstaan zachte schaduwen, licht dat in hoeken afneemt en gladde randen.
 import * as T from 'three';
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
+import {STIJLEN} from './stijl.js';
 const vs='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
 // uit = uitsnede van het scherm (delen van 1), W x H = maat van het beeld. Grote beelden gaan in tegels, zodat het geheugen klein blijft.
-export function maakRender({R,S,cam,zon,hemi,mid,straal,stijl,tekenaar,W,H,uit,n:N,tegel,foto,grond,direct}){
-  const w0=R.domElement.width,h0=R.domElement.height,FW=W/uit.w,FH=H/uit.h,un=Math.min(h0,w0*1.1)/800*FW/w0, los=W<=tegel&&H<=tegel, m=los||!stijl?0:Math.min(Math.floor(tegel/3),Math.ceil((stijl==8?62:18)*un)+8), kw=los?W:tegel-2*m, kh=los?H:tegel-2*m, TW=kw+2*m, TH=kh+2*m, T0=[]; for(let y=0;y<H;y+=kh)for(let x=0;x<W;x+=kw)T0.push([x,y]);
+// tekenstijlen met een pen: op groot papier blijft de pen (bijna) even dik en komen er meer streken bij, in plaats van dat de tekening wordt opgeblazen
+// un = beeldpunten per eenheid, pm = beeldpunten per mm; op A4 is de eenheid .37 mm en een lijn ongeveer .2 mm. Bij vol detail: een fijne pen van .17 mm
+const pen=(un,stijl,pm,det)=>{ if(!pm||!PEN.includes(STIJLEN[stijl]))return un; const e=un/pm, doel=.37-.07*Math.max(0,Math.min(1,(det-.6)/.4)); return e<=doel?un:Math.max(2.4,pm*Math.pow(e,1-det)*Math.pow(doel,det)) }, PEN=['potlood','inkt','lijnen'];
+export function maakRender({R,S,cam,zon,hemi,mid,straal,stijl,tekenaar,W,H,uit,mm,n:N,tegel,foto,grond,direct}){
+  const w0=R.domElement.width,h0=R.domElement.height,FW=W/uit.w,FH=H/uit.h,un=pen(Math.min(h0,w0*1.1)/800*FW/w0,stijl,mm&&W/mm,tekenaar&&tekenaar.det.value), los=W<=tegel&&H<=tegel, m=los||!stijl?0:Math.min(Math.floor(tegel/3),Math.ceil((stijl==8?62:18)*un)+8), kw=los?W:tegel-2*m, kh=los?H:tegel-2*m, TW=kw+2*m, TH=kh+2*m, T0=[]; for(let y=0;y<H;y+=kh)for(let x=0;x<W;x+=kw)T0.push([x,y]);
   const blad=document.createElement('canvas'); blad.width=W; blad.height=H; const ctx=blad.getContext('2d'); let t=0, heel=null; const heleBlad=()=>{ if(stijl!=9||los||heel)return; const k=Math.min(1,1000/Math.max(W,H)), w=Math.round(W*k), h=Math.round(H*k), g=tekenaar.gdoel(w,h); heel=new T.WebGLRenderTarget(w,h,{depthBuffer:false}); cam.setViewOffset(FW,FH,uit.x*FW,uit.y*FH,W,H); tekenaar.diepte(cam,g); tekenaar.lijnen(cam,g,heel,1); cam.clearViewOffset(); R.setRenderTarget(null); g.dispose() }; // klein beeld van het hele blad: de verfvlakken lopen zo door over de tegels
   const vlot=R.extensions.has('EXT_color_buffer_float')&&R.extensions.has('OES_texture_float_linear')&&!stijl?T.FloatType:T.HalfFloatType;
   const rt=new T.WebGLRenderTarget(TW,TH,{type:T.HalfFloatType,samples:0}), som=[0,1].map(()=>new T.WebGLRenderTarget(TW,TH,{type:vlot,depthBuffer:false}));

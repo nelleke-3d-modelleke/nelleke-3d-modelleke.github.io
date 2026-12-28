@@ -7,11 +7,11 @@ import {maakWeer,zonnestand} from './weer.js';
 import {maakStijl,STIJLEN} from './stijl.js';
 import {maakRender} from './licht.js';
 const P=([x,y,z])=>new T.Vector3(x,z,-y);          // model: z omhoog; three: y omhoog
-function vlak(g){ const s=new T.Shape().absarc(0,0,900,0,Math.PI*2); if(g){const [a,b,c,d]=g; s.holes.push(new T.Path().moveTo(a,c).lineTo(a,d).lineTo(b,d).lineTo(b,c).closePath())} return new T.ShapeGeometry(s,64) }
+function vlak(g){ const s=new T.Shape().absarc(0,0,9000,0,Math.PI*2); if(g){const [a,b,c,d]=g; s.holes.push(new T.Path().moveTo(a,c).lineTo(a,d).lineTo(b,d).lineTo(b,c).closePath())} return new T.ShapeGeometry(s,64) }
 export async function start(el,o,meld){
   const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); R.setPixelRatio(Math.min(devicePixelRatio,2)); R.shadowMap.enabled=true; R.shadowMap.type=T.PCFShadowMap; R.shadowMap.autoUpdate=false; R.toneMapping=T.CustomToneMapping; R.toneMappingExposure=1.42;
   const S=new T.Scene();
-  const cam=new T.PerspectiveCamera(50,1,.1,1500), rad=Math.PI/180; let vuil=2, weg=false, rust=null, stil=0, traag=0, rustT=0; const wek=()=>{ stil=0; if(rust){rust.x.weg(); rust=null} }; const mobiel=matchMedia('(pointer:coarse)').matches;
+  const cam=new T.PerspectiveCamera(50,1,.1,12000), rad=Math.PI/180; let vuil=2, weg=false, rust=null, stil=0, traag=0, rustT=0; const wek=()=>{ stil=0; if(rust){rust.x.weg(); rust=null} }; const mobiel=matchMedia('(pointer:coarse)').matches;
   // laden, met echte voortgang
   const r=await fetch(o.glb); if(!r.ok) throw Error('Model niet gevonden ('+r.status+')');
   const lees=r.body.getReader(), st=[]; let n=0; for(;;){const {done,value}=await lees.read(); if(done)break; st.push(value); n+=value.length; meld(Math.min(1,n/o.bytes))}
@@ -32,7 +32,7 @@ export async function start(el,o,meld){
   const draai=o.draai||0; let begin=14, best=9; for(let u=9;u<=18.5;u+=.25){const d=Math.abs(Math.sin((zonnestand(u)[0]+(draai-o.zon[0])*rad)/2)); if(d<best){best=d;begin=u}}
   const W=maakWeer({S,zon,hemi,mid,straal:ls,draai,grond}); W.zet({uur:begin}); W.foto.uGy.value=o.grond; let stijl=0, kam=cam, bijPlat=null; const F=W.foto, tekenaar=maakStijl({R,S,verberg:W.verberg,omgeving:[grond,...groep.O],grondY:o.grond}), teken=()=>{if(kam!==cam)W.hoog(kam.top/kam.zoom); stijl?tekenaar.toon(kam,stijl,blad):R.render(S,kam)}; let blad=null; let maakt=null, speelt=0, meldTijd=null, hq=true;
   el.prepend(R.domElement); R.domElement.tabIndex=0; R.domElement.setAttribute('aria-label','3D-model, draai met slepen of pijltjestoetsen');
-  const C=new OrbitControls(cam,R.domElement); C.enableDamping=true; C.dampingFactor=.09; C.maxDistance=straal*6; C.minDistance=.6; C.maxPolarAngle=Math.PI-.02; C.zoomToCursor=true;
+  const C=new OrbitControls(cam,R.domElement); C.enableDamping=true; C.dampingFactor=.09; C.maxDistance=Math.max(180,straal*2.8); C.minDistance=.6; C.maxPolarAngle=Math.PI-.02; C.zoomToCursor=true;
   // omlaag draaien stopt vlak boven de grond, ook als het standpunt omhoog kijkt
   const bij=C.update.bind(C); C.update=(...a)=>{C.maxPolarAngle=Math.acos(Math.max(-.9998,Math.min(.9998,(o.grond+.35-C.target.y)/Math.max(.01,cam.position.distanceTo(C.target))))); return bij(...a)};
   // 2D: evenwijdige projectie, dus zonder perspectief
@@ -84,18 +84,18 @@ export async function start(el,o,meld){
     if(kam===plat){ if(vuil>0){teken(); vuil--} return }
     if(reis){reis.t=Math.min(1,reis.t+dt/1.6); const t=reis.t; reis.zet(t*t*(3-2*t)); vuil=2; if(t>=1){reis=null; if(!vlieg)C.update()}}
     else if(vlieg){ const s=(druk.has('snel')?26:8)*Math.max(.7,Math.min(1.6,straal/30)), as=(a,b)=>(druk.has(a)?1:0)-(druk.has(b)?1:0); v.set(as('rechts','links')+stuur.x,0,as('achter','voor')+stuur.y).applyQuaternion(cam.quaternion); v.y+=as('op','neer'); snel.lerp(v.multiplyScalar(s),1-Math.exp(-dt*7));
-      if(snel.lengthSq()>1e-4){cam.position.addScaledVector(snel,dt); vuil=2} const m=straal*7; v.copy(cam.position).sub(mid); if(v.length()>m)cam.position.copy(mid).add(v.setLength(m)); }
+      if(snel.lengthSq()>1e-4){cam.position.addScaledVector(snel,dt); vuil=2} const m=C.maxDistance*1.1; v.copy(cam.position).sub(mid); if(v.length()>m)cam.position.copy(mid).add(v.setLength(m)); }
     else C.update();
     if(cam.position.y<o.grond+.35){cam.position.y=o.grond+.35; vuil=2}
     if(vuil>0){ const d=cam.position.distanceTo(mid), nab=Math.max(.06,Math.min(2,(d-straal)*.25)); if(Math.abs(nab-cam.near)>.02*cam.near){cam.near=nab; cam.updateProjectionMatrix()} teken(); vuil--; } });
   R.shadowMap.needsUpdate=true; R.compile(S,cam);
   const zie=(f,aan)=>{wek(); spiegelVuil=true; groep[f].forEach(k=>k.visible=aan); R.shadowMap.needsUpdate=true; vuil=2};
-  if(groep.C.length)zie('C',false); { const [p,d,h]=o.begin, k=Math.max(1,Math.min(2,1.15*el.clientHeight/el.clientWidth)); S.userData.thuis=[p.map((x,i)=>d[i]+(x-d[i])*k),d,h]; ga(...S.userData.thuis,true) }
+  if(groep.C.length)zie('C',false); { const [p,d,h]=o.begin, k=Math.max(1,Math.min(2,1.15*el.clientHeight/el.clientWidth)); S.userData.thuis=[p.map((x,i)=>d[i]+(x-d[i])*k),d,h]; C.maxDistance=Math.max(C.maxDistance,1.15*Math.hypot(...p.map((x,i)=>(x-d[i])*k))); ga(...S.userData.thuis,true) }
   // HQ uit: minder beeldpunten, kleinere schaduwkaart, geen materiaalstructuur en geen verfijning in stilstand; een export krijgt altijd volle kwaliteit
   const foto=x=>{F.uFoto.value=x??(stijl||!hq?0:1); W.zet(); spiegelVuil=true}, vol=Math.min(devicePixelRatio,2), schaduw=zon.shadow.mapSize.x;
   const zetHq=x=>{ if(x==hq)return; wek(); hq=x; traag=0; R.setPixelRatio(hq?vol:Math.min(1,vol*.75)); zon.shadow.mapSize.setScalar(hq?schaduw:Math.min(1536,schaduw)); zon.shadow.map&&zon.shadow.map.dispose(); zon.shadow.map=null; R.shadowMap.needsUpdate=true; foto(); fov() };
   // render: n beelden optellen; per(aantal klaar), klaar()
-  const maxTex=R.capabilities.maxTextureSize, render=({W:bw,H:bh,uit,n},per,klaar)=>{ wek(); if(!hq&&!stijl)foto(1); spiegel(1e12); reis=null; druk.clear(); if(kam===plat)W.hoog(plat.top/plat.zoom); C.enabled=C2.enabled=false; R.domElement.style.pointerEvents='none'; const pr=R.getPixelRatio(); W.tik(0,bh/uit.h); const X=maakRender({R,S,cam:kam,zon,hemi,mid,straal:ls,stijl,tekenaar,W:bw,H:bh,uit,n,tegel:Math.min(maxTex,mobiel?1500:2560),foto:F,grond:grond.material.color}); let af=false;
+  const maxTex=R.capabilities.maxTextureSize, render=({W:bw,H:bh,uit,mm,n},per,klaar)=>{ wek(); if(!hq&&!stijl)foto(1); spiegel(1e12); reis=null; druk.clear(); if(kam===plat)W.hoog(plat.top/plat.zoom); C.enabled=C2.enabled=false; R.domElement.style.pointerEvents='none'; const pr=R.getPixelRatio(); W.tik(0,bh/uit.h); const X=maakRender({R,S,cam:kam,zon,hemi,mid,straal:ls,stijl,tekenaar,W:bw,H:bh,uit,mm,n,tegel:Math.min(maxTex,mobiel?1500:2560),foto:F,grond:grond.material.color}); let af=false;
     maakt={beeld(){ if(af)return; af=X.stap(); per(af?1:X.deel); if(af)klaar() }}; return {blad:X.blad,tegels:X.tegels,sluit(){ X.weg(); maakt=null; if(!hq)foto(); R.domElement.style.pointerEvents=''; C.enabled=!vlieg&&kam===cam; C2.enabled=kam===plat; R.setPixelRatio(pr); fov() }} };
   const beeld={blad:b=>{blad=b&&{...b,k:b.C.w/b.P.w}; verh=b&&(b.C.w<.9999||b.C.h<.9999)?b.C.w*el.clientWidth/(b.C.h*el.clientHeight):0; passe(); vuil=2},scherm:()=>[R.domElement.width,R.domElement.height],maxPunten:mobiel?15e6:64e6,detail:x=>{tekenaar.det.value=x; vuil=2},vol:x=>{tekenaar.vol.value=x?1:0; vuil=2},stijl:n=>{wek(); stijl=STIJLEN.indexOf(n); foto(); if(!stijl)tekenaar.vrij(); vuil=2},aanzicht:w=>aanzicht(w),bij:f=>bijPlat=f,zijden:zijden.sort((a,b)=>{const c=x=>{const [p,d]=o.begin; return (p[0]-d[0])*Math.sin(x.a*rad)+(p[1]-d[1])*Math.cos(x.a*rad)};return c(b)-c(a)})};
   const licht={uur:()=>W.nu.uur,weer:()=>W.nu.weer,zet:x=>{wek(); spiegelVuil=true; W.zet(x); if(W.nu.weer=='regen'||W.nu.weer=='sneeuw')W.tik(.01,R.domElement.height); R.shadowMap.needsUpdate=true; vuil=2},speel:(x,f)=>{speelt=x; meldTijd=f}};
