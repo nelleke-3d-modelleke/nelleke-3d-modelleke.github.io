@@ -9,7 +9,7 @@ for i,m in enumerate(json.loads(str(Z['meta']))):
     if not len(f) or m[0].startswith('Geit - patina'): continue
     v,inv=np.unique(np.round(v,1),axis=0,return_inverse=True); f=inv.reshape(-1)[f]; f=f[(f[:,0]!=f[:,1])&(f[:,1]!=f[:,2])&(f[:,0]!=f[:,2])]
     s_=np.sort(f,1); u_,e_=np.unique(s_,axis=0,return_index=True); f=f[np.sort(e_)]   # voor- en achterkant apart getekend: een ervan is genoeg, anders vallen dunne doeken weg bij het vereenvoudigen
-    fase='T' if m[0].startswith('Boom ') else 'M' if m[0].startswith('Markies') else 'W' if m[0].startswith(('Wiek -','Askop')) else m[2][0] if len(m)>2 and m[2][0] in 'BC' else ''
+    fase='T' if m[0].startswith('Boom ') else 'K' if m[0].startswith('Muziekkiosk') else 'M' if m[0].startswith('Markies') else 'W' if m[0].startswith(('Wiek -','Askop')) else m[2][0] if len(m)>2 and m[2][0] in 'BC' else ''
     D.append(dict(naam=m[0],kleur=m[1],fase=fase,glad=int(bool(GLAD.match(m[0]))),v=zet((v/1000).astype('<f4')),nv=len(v),f=zet(f.astype('<u4')),nf=len(f),m=(M*np.array([[1,1,1,.001]]*4)).tolist()))
 # delen 'Geit - patina n' vormen samen een doorlopend oppervlak: samenvoegen, met de kleur per punt
 G_=[(i,m) for i,m in enumerate(json.loads(str(Z['meta']))) if m[0].startswith('Geit - patina')]

@@ -17,7 +17,7 @@ export async function start(el,o,meld){
   const lees=r.body.getReader(), st=[]; let n=0; for(;;){const {done,value}=await lees.read(); if(done)break; st.push(value); n+=value.length; meld(Math.min(1,n/o.bytes))}
   const data=await new Blob(st).arrayBuffer(); meld(1); await new Promise(f=>setTimeout(f,30));
   const L=new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const g=(await L.parseAsync(data,'')).scene; g.rotation.x=-Math.PI/2; S.add(g); g.updateMatrixWorld(true);
-  const groep={O:[],B:[],C:[],M:[],W:[],T:[]}, doos=new T.Box3();
+  const groep={O:[],B:[],C:[],M:[],W:[],T:[],K:[]}, doos=new T.Box3();
   // namen: '<fase>|<onderdeel>'; three past leestekens aan, dus fase uit de associatie met de knoop
   for(const k of g.children){ const f=(k.userData.name||k.name)[0], fase=(k.userData.name||'')[1]=='|'?f:''; if(groep[fase])groep[fase].push(k);
     k.traverse(m=>{ if(!m.isMesh)return; m.receiveShadow=true; m.castShadow=true; m.frustumCulled=!m.isInstancedMesh }); }
