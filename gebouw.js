@@ -5,7 +5,7 @@ async function open3d(naam,m=mod){
   mod=m; if(!V){ bezig=(async()=>{ knop.disabled=true; const o=D.modellen[mod], mb=(o.bytes/1e6).toFixed(1).replace('.',','); knop.nextElementSibling.textContent=mb+' MB'; knop.textContent='Laden…'; knop.classList.add('laadt');
     try{ const {start}=await import('./lib/viewer.js'); V=await start(toneel,o,x=>{knop.style.setProperty('--p',x*100+'%'); knop.textContent=x<1?`Laden… ${Math.round(x*100)}%`:'Even opbouwen…'}); toneel.classList.add('aan'); bediening(o) }
     catch(e){ console.error(e); knop.disabled=false; knop.classList.remove('laadt'); knop.textContent='Opnieuw proberen'; knop.nextElementSibling.textContent='De 3D-weergave wil niet starten. Heeft je browser WebGL aanstaan?' } })(); await bezig; bezig=null }
-  if(V&&naam){ const s=D.modellen[mod].standen.find(x=>x[0]==naam); if(s){ if('BC'.split('').every(V.heeft)) fase(/1915|portaal|^nu|foto1978/.test(naam)?'C':'B'); V.ga(...s.slice(2)); markeer(naam) } }
+  if(V&&naam){ const s=D.modellen[mod].standen.find(x=>x[0]==naam); if(s){ if('BC'.split('').every(V.heeft)) fase(/1915|portaal|^nu|foto1978|(rond|deur)1975/.test(naam)?'C':'B'); V.ga(...s.slice(2)); markeer(naam) } }
 }
 let fase=()=>{};
 // lijniconen, 24 x 24
