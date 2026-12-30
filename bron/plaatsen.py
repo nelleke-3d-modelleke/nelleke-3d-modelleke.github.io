@@ -1,0 +1,4 @@
+# plek van elk gebouw op de kaart, in RD-coördinaten (meters). Villa Meilust: van topografische kaarten uit 1912-1990, op ongeveer 10 m.
+PLAATS={'oude-station':(79218,390098),'villa-meilust':(78948,391588),'thalia':(78770,390022),'peperbus':(78676,390069),'markiezenhof':(78474,390212),'gevangenpoort':(78258,390153),'oude-stadhuis':(78576,390102),'spuihuis':(78163,390184),'ravelijn':(78895,390505),
+ 'de-maagd':(78530,390040),'gouvernement':(78850,390170),'nedalco-schoorsteen':(77659,390164),'watertoren':(79206,389502),'wilhelminakazerne':(78316,390445),'groot-arsenaal':(77760,390320),'dingemansfontein':(78306,390508),'molen-twee-vrienden':(79881,388317),
+ 'sint-catharinakapel':(78633,390344),'hotel-de-draak':(78555,390109),'cafe-krijnen':(77903,390280),'zwijnshoofd':(78343,390232),'stationsstraat-12':(79022,390136),'mariahoek':(78449,390165),'provoosthuis':(78476,390011),'abg':(78850,389811),'lombardenstraat-34':(78764,390085)}

@@ -3,7 +3,7 @@ maak.py gebouw <slug> <repomap> <uit>  pagina van een gebouw: beelden uit render
 import os,re,ast,json,glob,html,math,sys,shutil,hashlib,subprocess,tempfile,numpy as np
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image
-W=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0,W+'/bron'); from gebouwen import G,BIJ
+W=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0,W+'/bron'); from gebouwen import G,BIJ; from plaatsen import PLAATS
 O='https://github.com/nelleke-3d-modelleke/'; e=lambda t:html.escape(t,quote=True)
 def beeld(q):
     a,b,w,k=q
@@ -80,10 +80,12 @@ TEL='nul een twee drie vier vijf zes zeven acht negen tien elf twaalf dertien ve
 def hoofd(U):
     kaart=lambda g,gr=0:f'''<a class="kaart" href="{g['s']}/"><img loading="lazy" src="{g['s']}/beeld/kop{'' if gr else '-k'}.webp" alt=""><h3>{e(g['n'])}</h3><p class="jaar">{e(g['p'])}</p><p>{e(g['kort'])}</p></a>'''
     a=VERG['oude-station']
-    inh=f'''<section class="kop band"><h1>Bergen op Zoom in 3D</h1><p class="sub">{TEL[len(G)].capitalize()} gebouwen om omheen te vliegen. {TEL[sum(1 for g in G if g.get("weg"))].capitalize()} ervan bestaan niet meer.</p></section>{schuif('schuif',a[0],f'oude-station/beeld/{a[1]}.webp',*a[2:])}
+    punt=lambda g:f'''<a class="punt{' weg' if g.get('weg') else ''}" href="{g['s']}/" data-x="{PLAATS[g['s']][0]}" data-y="{PLAATS[g['s']][1]}" data-p="{e(g['p'])}{' · verdwenen' if g.get('weg') else ''}" data-k="{e(g['kort'])}"><img loading="lazy" src="{g['s']}/beeld/kop-k.webp" alt=""><span>{e(g['n'])}</span></a>'''
+    kaartvak=f'''<section class="band" id="kaart"><h2>Op de kaart</h2><div class="kaartvak" data-kaart="kaart.json?{v(W+'/kaart.json')}"><canvas aria-hidden="true"></canvas>{''.join(punt(g) for g in G if g['s'] in PLAATS)}<div class="kaartknop"><button data-doe="centrum">Centrum</button><button data-doe="stad">Hele stad</button><button data-doe="uit" aria-label="Uitzoomen">−</button><button data-doe="in" aria-label="Inzoomen">+</button></div><div class="kaartje" hidden><img alt=""><div><h3></h3><p class="jaar"></p><p class="kort"></p><a class="knop" href="./">Bekijk in 3D</a></div><button class="dicht" aria-label="Sluiten">×</button></div></div><p class="kaartbij"><b></b>Verdwenen. Villa Meilust en molen De Twee Vrienden liggen buiten het centrum: kies <em>Hele stad</em>. Ondergrond: Kadaster, <a href="https://www.pdok.nl/introductie/-/article/basisregistratie-topografie-brt-topnl">TOP10NL</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.nl">CC BY 4.0</a>, bewerkt.</p></section>'''
+    inh=f'''<section class="kop band"><h1>Bergen op Zoom in 3D</h1><p class="sub">{TEL[len(G)].capitalize()} gebouwen om omheen te vliegen. {TEL[sum(1 for g in G if g.get("weg"))].capitalize()} ervan bestaan niet meer.</p></section>{schuif('schuif',a[0],f'oude-station/beeld/{a[1]}.webp',*a[2:])}{kaartvak}
 <section class="band" id="gebouwen"><h2>Verdwenen</h2><div class="kaarten groot">{''.join(kaart(g,1) for g in G if g.get('weg'))}</div><h2>Staat er nog</h2><div class="kaarten">{''.join(kaart(g) for g in G if not g.get('weg'))}</div></section>
 <section class="band donker"><h2>Wat gemeten is, en wat niet</h2><div class="vlak3"><div><h3>Meten</h3><p>Daken en omtrekken komen uit laserhoogtemetingen en de gebouwenregistratie. Bij verdwenen gebouwen rekenen we vanuit oude foto’s terug.</p></div><div><h3>Tekenen</h3><p>Elk gebouw is een FreeCAD-model op ware grootte, van muur tot raamroede. De 3D-weergave op deze site komt rechtstreeks uit dat bestand.</p></div><div><h3>Benoemen</h3><p>Bij elk gebouw staat wat gemeten is en wat aangenomen, zoals kleuren bij zwart-witfoto’s.</p></div></div><p><a class="knop" href="uitleg/">Lees de uitleg</a></p></section>'''
-    pagina(U+'/index.html','Bergen op Zoom in 3D',f'Gedetailleerde 3D-modellen van {TEL[len(G)]} gebouwen in Bergen op Zoom. Vlieg eromheen in je browser, ook om het gesloopte station, Thalia en Villa Meilust.',inh,'',SCH%'','oude-stadhuis/beeld/kop.webp')
+    pagina(U+'/index.html','Bergen op Zoom in 3D',f'Gedetailleerde 3D-modellen van {TEL[len(G)]} gebouwen in Bergen op Zoom. Vlieg eromheen in je browser, ook om het gesloopte station, Thalia en Villa Meilust.',inh,'',SCH%''+f'<script type="module" src="kaart.js?{v(W+"/kaart.js")}"></script>','oude-stadhuis/beeld/kop.webp')
     T=O+'tooling'
     inh=f'''<section class="kop band"><h1>Uitleg</h1><p class="sub">Hoe je de modellen bekijkt, opent en zelf bouwt, en hoe ze gemaakt zijn.</p></section>
 <section class="band tekst"><h2>Rondvliegen in de browser</h2><p>Open een gebouw en kies <strong>Vlieg rond in 3D</strong>. Er zijn twee manieren om te bewegen:</p>
@@ -104,6 +106,6 @@ tooling/nelleke oude-station render --camera perron --uit /werk/renders/proef.pn
 <section class="band tekst"><h2>Wat het niet is</h2><p>Dit zijn geen bouwkundige opmetingen. Alleen de buitenkant is getekend, en wat op geen enkele bron te zien was is aangenomen. Dat staat bij elk gebouw vermeld. Heb je een foto of tekening die iets verbetert? Meld het bij het gebouw op <a href="{O[:-1]}">GitHub</a>, onder Issues.</p></section>
 <section class="band tekst"><h2>Gebruiken</h2><p>De modellen en beelden vallen onder <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.nl">CC BY-NC 4.0</a>. Je mag ze gebruiken en aanpassen, ook voor een spreekbeurt of een 3D-print, als je <em>nelleke-3d-modelleke</em> vermeldt en er geen geld mee verdient.</p></section>'''
     pagina(U+'/uitleg/index.html','Uitleg bij de 3D-modellen','Hoe je de 3D-modellen van Bergen op Zoom bekijkt, opent in FreeCAD en zelf bouwt.',inh,'../')
-    for f in('stijl.css','schuif.js','gebouw.js'): shutil.copy(W+'/'+f,U)
+    for f in('stijl.css','schuif.js','gebouw.js','kaart.js','kaart.json'): shutil.copy(W+'/'+f,U)
     for d in('beeld','lib','lettertype'): shutil.copytree(W+'/'+d,U+'/'+d,dirs_exist_ok=True)
 if __name__=='__main__': {'hoofd':hoofd,'gebouw':gebouw}[sys.argv[1]](*sys.argv[2:])
