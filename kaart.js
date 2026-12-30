@@ -5,6 +5,10 @@ const stil = matchMedia('(prefers-reduced-motion:reduce)'), donker = matchMedia(
 let D, w = 0, h = 0, s = .7, cx = 78500, cy = 390150, wacht = 0, loop = 0, open = null;
 const LICHT = { land: '#f3f1ea', gras: '#dfe8cf', bos: '#c7dab4', water: '#a9cfe3', weg: '#fff', pand: '#d3cdc3', rand: '#b9b2a6', spoor: '#8b8f94', tekst: '#4b5e6a', halo: '#ffffffd9', lijn: '#182c39' };
 const NACHT = { land: '#1b2c37', gras: '#20382f', bos: '#234232', water: '#17475f', weg: '#3a4e5b', pand: '#4d616e', rand: '#637885', spoor: '#8598a4', tekst: '#cfd9df', halo: '#12202ae0', lijn: '#eef2f4' };
+const S = { // nummer in kaartstijl.js, kleur van namen en lijntjes, papier achter de letters, lettertype
+  potlood: [1, '#2b2b30', '#f8f6f2e6', '15px N-architect'], inkt: [2, '#111113', '#f7f4ede6', '15px N-architect'], blauwdruk: [3, '#eef4ff', '#0e3769e6', '14px N-architect'], aquarel: [4, '#3a3a44', '#fbf9f5d9', '17px N-caveat'],
+  zeefdruk: [5, '#182c39', '#fbf1dcf0', '600 12px N-jost'], bergs: [6, '#161d17', '#fbf6e9f0', '600 12px N-jost'], lijnen: [7, '#212121', '#fffffff0', '600 12px Montserrat'], marker: [8, '#121017', '#fdfcfae6', '700 17px N-caveat'], nelleke: [9, '#13192b', '#f1e5d2e6', '700 17px N-caveat'], potloodaquarel: [10, '#312d31', '#fcfbf9e0', '15px N-architect'] };
+let stijl = null, pas = null; const verf = document.createElement('canvas');
 
 const grens = () => Math.max(w / 7500, h / 4900);
 function spreid() { // punten die elkaar raken uit elkaar duwen, met een lijntje naar de echte plek
@@ -23,23 +27,24 @@ function spreid() { // punten die elkaar raken uit elkaar duwen, met een lijntje
 }
 function teken() {
   wacht = 0; const K = donker.matches ? NACHT : LICHT, r = devicePixelRatio || 1, X = x => (x - cx) * s + w / 2, Y = y => (cy - y) * s + h / 2;
-  c.setTransform(r, 0, 0, r, 0, 0); c.fillStyle = K.land; c.fillRect(0, 0, w, h);
+  c.setTransform(r, 0, 0, r, 0, 0); const N = pas && S[stijl], kl = N ? N[1] : K.lijn; c.clearRect(0, 0, w, h); if (!N) { c.fillStyle = K.land; c.fillRect(0, 0, w, h); }
   if (D) {
-    c.setTransform(r * s / 2, 0, 0, r * s / 2, r * X(D.o[0]), r * Y(D.o[1]));
+    if (N) pas(D, N[0], doek.width, doek.height, r, s, X(D.o[0]), Y(D.o[1]));
+    else { c.setTransform(r * s / 2, 0, 0, r * s / 2, r * X(D.o[0]), r * Y(D.o[1]));
     for (const n of ['gras', 'bos', 'water', 'weg', 'pand']) { c.fillStyle = K[n]; c.fill(D[n], 'evenodd'); }
     c.lineWidth = 1.4 / s; if (s > 1) { c.strokeStyle = K.rand; c.stroke(D.pand); }
-    c.strokeStyle = K.spoor; c.lineWidth = Math.max(6, 3 / s); c.stroke(D.spoor);
-    c.setTransform(r, 0, 0, r, 0, 0); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '600 12px Montserrat,sans-serif'; c.lineJoin = 'round'; c.lineWidth = 3.5; const L = [];
+    c.strokeStyle = K.spoor; c.lineWidth = Math.max(6, 3 / s); c.stroke(D.spoor); }
+    c.setTransform(r, 0, 0, r, 0, 0); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = (N ? N[3] : '600 12px Montserrat') + ',sans-serif'; c.lineJoin = 'round'; c.lineWidth = 3.5; const L = [];
     if (s > .95) for (const [n, a, b, g, l] of D.straat) {
       const x = X(D.o[0] + a / 2), y = Y(D.o[1] - b / 2); if (x < -60 || y < -20 || x > w + 60 || y > h + 20) continue;
       const t = c.measureText(n).width; if (t > l * s * 1.25 || L.some(q => Math.hypot(q[0] - x, q[1] - y) < (q[2] + t) / 2.4)) continue; L.push([x, y, t]);
-      c.save(); c.translate(x, y); c.rotate(-(g > 90 ? g - 180 : g < -90 ? g + 180 : g) * Math.PI / 180); c.strokeStyle = K.halo; c.strokeText(n, 0, 0); c.fillStyle = K.tekst; c.fillText(n, 0, 0); c.restore();
+      c.save(); c.translate(x, y); c.rotate(-(g > 90 ? g - 180 : g < -90 ? g + 180 : g) * Math.PI / 180); c.strokeStyle = N ? N[2] : K.halo; c.strokeText(n, 0, 0); c.fillStyle = N ? N[1] : K.tekst; c.fillText(n, 0, 0); c.restore();
     }
   }
   c.setTransform(r, 0, 0, r, 0, 0);
   for (const p of P) {
     const x = X(p.x), y = Y(p.y); p.a.style.transform = `translate(${x + p.dx}px,${y + p.dy}px) translate(-50%,-50%)`;
-    if (Math.hypot(p.dx, p.dy) > 6) { c.strokeStyle = K.lijn; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y); c.lineTo(x + p.dx, y + p.dy); c.stroke(); c.fillStyle = K.lijn; c.beginPath(); c.arc(x, y, 3.5, 0, 7); c.fill(); }
+    if (Math.hypot(p.dx, p.dy) > 6) { c.strokeStyle = kl; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y); c.lineTo(x + p.dx, y + p.dy); c.stroke(); c.fillStyle = kl; c.beginPath(); c.arc(x, y, 3.5, 0, 7); c.fill(); }
   }
 }
 const vraag = () => { wacht ||= requestAnimationFrame(teken); };
@@ -89,6 +94,13 @@ vak.addEventListener('focusin', e => { const p = P.find(q => q.a === e.target); 
 donker.addEventListener('change', vraag);
 new ResizeObserver(() => { const eerst = !w; w = vak.clientWidth; h = vak.clientHeight; const r = devicePixelRatio || 1; doek.width = Math.round(w * r); doek.height = Math.round(h * r); if (eerst) { zet(...centrum()); spreid(); } else zet(cx, cy, s); teken(); }).observe(vak);
 vak.classList.add('klaar');
+const rol = document.querySelector('.kaartstijl');
+rol?.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const n = b.dataset.stijl;
+  if (n && !pas) { b.setAttribute('aria-busy', 'true'); const m = await import(vak.dataset.stijlen).catch(() => null); if (!pas) { pas = m?.maak(verf); if (pas) doek.before(verf); } b.removeAttribute('aria-busy'); if (!pas) { rol.hidden = true; return; } }
+  stijl = n || null; verf.hidden = !n; n ? vak.dataset.tekening = n : delete vak.dataset.tekening; for (const x of rol.children) x.setAttribute('aria-pressed', x === b);
+  b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); vraag(); if (n) document.fonts?.load(S[n][3]).then(vraag);
+});
 new IntersectionObserver(async (e, o) => {
   if (!e.some(x => x.isIntersecting)) return; o.disconnect();
   const d = await (await fetch(vak.dataset.kaart)).json(); for (const n of ['gras', 'bos', 'water', 'weg', 'pand', 'spoor']) d[n] = new Path2D(d[n]); D = d; vraag(); document.fonts?.load('600 12px Montserrat').then(vraag);
